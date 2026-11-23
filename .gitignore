@@ -1,0 +1,15 @@
+# 构建产物
+build/
+target/
+*.class
+*.log
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# 系统
+Thumbs.db
+.DS_Store
