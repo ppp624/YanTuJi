@@ -1,0 +1,12 @@
+spring:
+  application:
+    name: yantuji-backend
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/yantuji?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai}
+    username: ${DB_USER:root}
+    password: ${DB_PASSWORD:}
+  quartz:
+    job-store-type: memory
+
+server:
+  port: 8080
