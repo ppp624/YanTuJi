@@ -13,3 +13,6 @@ target/
 # 系统
 Thumbs.db
 .DS_Store
+
+# 本地配置（含数据库密码，不提交）
+yantuji-backend/src/main/resources/application-local.yml

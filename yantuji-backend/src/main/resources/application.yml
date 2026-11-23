@@ -1,6 +1,8 @@
 spring:
   application:
     name: yantuji-backend
+  profiles:
+    active: local
   datasource:
     url: ${DB_URL:jdbc:mysql://localhost:3306/yantuji?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai}
     username: ${DB_USER:root}
@@ -10,3 +12,9 @@ spring:
 
 server:
   port: 8080
+
+yantuji:
+  diagnose:
+    user-id: u-1001
+    subjects: 数学,英语,政治
+    chapter-keys: 数学|高数第3章,数学|线代第1章,政治|马原第2章
