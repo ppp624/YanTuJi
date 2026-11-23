@@ -37,12 +37,15 @@ public final class DbRuleLoader {
                 entity.getPriority());
     }
 
-    private static Operator operator(String symbol) {
-        for (Operator value : Operator.values()) {
-            if (value.symbol().equals(symbol)) {
-                return value;
+    private static Operator operator(String value) {
+        for (Operator operator : Operator.values()) {
+            if (operator.symbol().equals(value) || operator.name().equalsIgnoreCase(value)) {
+                return operator;
             }
         }
-        throw new IllegalArgumentException("未知比较符: " + symbol);
+        if ("=".equals(value)) {
+            return Operator.EQ;
+        }
+        throw new IllegalArgumentException("未知比较符: " + value);
     }
 }
