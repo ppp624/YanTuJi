@@ -1,3 +1,16 @@
+CREATE TABLE IF NOT EXISTS daily_stats (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    user_id VARCHAR(64) NOT NULL,
+    study_date DATE NOT NULL,
+    total_seconds BIGINT NOT NULL DEFAULT 0,
+    task_total INT NOT NULL DEFAULT 0,
+    task_done INT NOT NULL DEFAULT 0,
+    error_new INT NOT NULL DEFAULT 0,
+    exam_rate DOUBLE NULL,
+    created_at DATETIME NOT NULL,
+    UNIQUE KEY uk_daily_stats_user_date (user_id, study_date)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
 CREATE TABLE IF NOT EXISTS diagnose_rule (
     id BIGINT PRIMARY KEY AUTO_INCREMENT,
     rule_code VARCHAR(64) NOT NULL,
