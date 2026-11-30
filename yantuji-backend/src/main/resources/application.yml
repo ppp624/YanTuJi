@@ -11,9 +11,14 @@ spring:
     job-store-type: memory
 
 server:
-  port: 8080
+  port: 8081
 
 yantuji:
+  cutover-hour: 4
+  jwt:
+    # 生产环境必须通过 JWT_SECRET 覆盖；这里的默认值只用于本地开发。
+    secret: ${JWT_SECRET:yantuji-local-development-secret-key-2026}
+    ttl-hours: 168
   diagnose:
     user-id: u-1001
     subjects: 数学,英语,政治

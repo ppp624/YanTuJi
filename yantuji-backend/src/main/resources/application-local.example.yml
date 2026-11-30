@@ -1,0 +1,18 @@
+# 本地开发配置模板。
+# 用法：复制为 application-local.yml（该文件已被 .gitignore 忽略，不会入库），
+# 然后设置环境变量或直接填写本地数据库密码。
+#   cp application-local.example.yml application-local.yml
+#   set DB_PASSWORD=你的本地密码        (Windows)
+#   export DB_PASSWORD=你的本地密码     (Linux/macOS)
+#
+# 注意：spring.profiles.active=local 时本文件会被加载；
+# 端口必须保持 8081，因为 yantuji-frontend/vite.config.js 的 /api 代理指向 8081。
+
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/yantuji?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false}
+    username: ${DB_USER:root}
+    password: ${DB_PASSWORD:}
+
+server:
+  port: 8081

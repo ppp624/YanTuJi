@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: yantuji-frontend/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      # npm ci installs exactly what package-lock.json pins; no global tools assumed.
+      - name: Frontend (hermetic install + build)
+        working-directory: yantuji-frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Backend tests
+        working-directory: yantuji-backend
+        run: |
+          chmod +x mvnw
+          ./mvnw -B test
+
+      - name: Repository self-check
+        run: node scripts/verify.mjs

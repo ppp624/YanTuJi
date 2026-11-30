@@ -1,0 +1,11 @@
+# Windows batch files must keep CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary documents: never treat as text
+*.docx binary
+*.xlsx binary
+*.pdf binary
+
+# Everything else: let Git normalize line endings on commit
+* text=auto
