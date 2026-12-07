@@ -9,13 +9,16 @@ import com.yantuji.module.todo.mapper.TodoTaskMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 @Service
 public class TodoService {
@@ -47,7 +50,7 @@ public class TodoService {
         entity.setUserId(userId);
         entity.setTitle(title);
         entity.setSubject(subject);
-        entity.setStudyDate(request.studyDate() == null ? clock.today() : request.studyDate());
+        entity.setStudyDate(request.studyDate() == null ? clock.today(userId) : request.studyDate());
         entity.setDueDate(request.dueDate());
         entity.setPriority(priority);
         entity.setEstimatedMinutes(request.estimatedMinutes());
@@ -61,6 +64,65 @@ public class TodoService {
         entity.setDeleted(0);
         mapper.insert(entity);
         return toVO(entity);
+    }
+
+    /** 诊断结果生成复盘任务：同一 ruleCode + scopeKey + studyDate 只生成一次。 */
+    @Transactional
+    public TodoDtos.TodoVO createFromDiagnose(String userId, TodoDtos.DiagnoseRequest request) {
+        LocalDate studyDate = request.studyDate() == null ? clock.today(userId) : request.studyDate();
+        String ruleId = diagnoseRuleId(request.ruleCode(), request.scopeKey(), studyDate);
+        TodoTaskEntity existing = mapper.selectOne(new LambdaQueryWrapper<TodoTaskEntity>()
+                .eq(TodoTaskEntity::getUserId, userId)
+                .eq(TodoTaskEntity::getRuleId, ruleId)
+                .eq(TodoTaskEntity::getDeleted, 0)
+                .last("limit 1"));
+        if (existing != null) {
+            return toVO(existing);
+        }
+
+        String title = "复盘：" + request.message();
+        if (title.length() > 128) {
+            title = title.substring(0, 128);
+        }
+        TodoTaskEntity entity = new TodoTaskEntity();
+        entity.setUserId(userId);
+        entity.setTitle(title);
+        entity.setSubject(subjectFromScope(request.subject(), request.scopeKey()));
+        entity.setStudyDate(studyDate);
+        entity.setDueDate(studyDate);
+        entity.setPriority(priorityFromSeverity(request.severity()));
+        entity.setEstimatedMinutes(request.estimatedMinutes() == null ? 30 : request.estimatedMinutes());
+        entity.setNote(request.ruleCode() + " | " + request.scopeKey());
+        entity.setStatus("TODO");
+        entity.setSource("DIAGNOSE");
+        entity.setRuleId(ruleId);
+        entity.setSortOrder(nextSortOrder(userId));
+        entity.setCreatedAt(LocalDateTime.now());
+        entity.setUpdatedAt(entity.getCreatedAt());
+        entity.setDeleted(0);
+        mapper.insert(entity);
+        return toVO(entity);
+    }
+
+    public static String diagnoseRuleId(String ruleCode, String scopeKey, LocalDate studyDate) {
+        String seed = ruleCode + "|" + (scopeKey == null ? "" : scopeKey) + "|" + studyDate;
+        return "DIAGNOSE|" + UUID.nameUUIDFromBytes(seed.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static String subjectFromScope(String subject, String scopeKey) {
+        if (subject != null && !subject.isBlank()) {
+            return subject.trim();
+        }
+        if (scopeKey == null || scopeKey.isBlank()) {
+            return "未分类";
+        }
+        String first = scopeKey.split("\\|", 2)[0].trim();
+        return first.isEmpty() ? "未分类" : first;
+    }
+
+    private static String priorityFromSeverity(String severity) {
+        return "ERROR".equalsIgnoreCase(severity) ? "HIGH"
+                : "INFO".equalsIgnoreCase(severity) ? "LOW" : "MEDIUM";
     }
 
     @Transactional
@@ -197,7 +259,7 @@ public class TodoService {
     }
 
     public TodoDtos.TodoStats stats(String userId) {
-        LocalDate today = clock.today();
+        LocalDate today = clock.today(userId);
         List<TodoTaskEntity> all = mapper.selectList(new LambdaQueryWrapper<TodoTaskEntity>()
                 .eq(TodoTaskEntity::getUserId, userId)
                 .eq(TodoTaskEntity::getDeleted, 0));

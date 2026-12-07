@@ -5,6 +5,7 @@ import com.yantuji.common.R;
 import com.yantuji.dailystats.persistence.DailyStatEntity;
 import com.yantuji.module.stats.dto.StatsDtos;
 import com.yantuji.module.stats.service.DailyStatsAggregator;
+import com.yantuji.module.stats.service.DashboardService;
 import com.yantuji.module.todo.dto.TodoDtos;
 import com.yantuji.module.todo.service.TodoService;
 import com.yantuji.module.user.entity.UserEntity;
@@ -31,20 +32,24 @@ public class StatsController {
     private final TodoService todoService;
     private final UserService userService;
     private final BusinessClock clock;
+    private final DashboardService dashboardService;
 
     public StatsController(DailyStatsAggregator aggregator, TodoService todoService,
-                           UserService userService, BusinessClock clock) {
+                           UserService userService, BusinessClock clock,
+                           DashboardService dashboardService) {
         this.aggregator = aggregator;
         this.todoService = todoService;
         this.userService = userService;
         this.clock = clock;
+        this.dashboardService = dashboardService;
     }
 
     @PostMapping("/daily/run")
     public R<Map<String, Object>> run(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
-        LocalDate target = date == null ? clock.today() : date;
-        int count = aggregator.aggregate(UserContext.require(), target).dailyStats().size();
+        String userId = UserContext.require();
+        LocalDate target = date == null ? clock.today(userId) : date;
+        int count = aggregator.aggregate(userId, target).dailyStats().size();
         return R.ok(Map.of("studyDate", target.toString(), "count", count));
     }
 
@@ -63,10 +68,16 @@ public class StatsController {
                 e.getExamRate())).toList());
     }
 
+    @GetMapping("/dashboard")
+    public R<StatsDtos.DashboardVO> dashboard(
+            @RequestParam(required = false, defaultValue = "30") int days) {
+        return R.ok(dashboardService.dashboard(UserContext.require(), days));
+    }
+
     @GetMapping("/overview")
     public R<StatsDtos.OverviewVO> overview() {
         String userId = UserContext.require();
-        LocalDate today = clock.today();
+        LocalDate today = clock.today(userId);
         List<DailyStatEntity> stats = aggregator.list(userId, null, today);
         Map<LocalDate, DailyStatEntity> byDate = new HashMap<>();
         stats.forEach(e -> byDate.put(e.getStudyDate(), e));

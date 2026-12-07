@@ -33,6 +33,19 @@ public final class DailyStatsService {
                             Collection<Exam> exams,
                             Collection<String> subjects,
                             Collection<String> chapterKeys) {
+        return aggregate(userId, bizDate, pomodoros, todos, errors, exams,
+                subjects, chapterKeys, BusinessDate.DEFAULT_CUTOVER_HOUR);
+    }
+
+    public Result aggregate(String userId,
+                            LocalDate bizDate,
+                            Collection<Pomodoro> pomodoros,
+                            Collection<Todo> todos,
+                            Collection<ErrorEntry> errors,
+                            Collection<Exam> exams,
+                            Collection<String> subjects,
+                            Collection<String> chapterKeys,
+                            int cutoverHour) {
         Objects.requireNonNull(userId, "userId");
         Objects.requireNonNull(bizDate, "bizDate");
         Objects.requireNonNull(subjects, "subjects");
@@ -47,7 +60,7 @@ public final class DailyStatsService {
             if (!Objects.equals(userId, p.userId())) {
                 continue;
             }
-            LocalDate date = BusinessDate.of(p.startedAt());
+            LocalDate date = BusinessDate.of(p.startedAt(), cutoverHour);
             hours.computeIfAbsent(date, k -> new HashMap<>())
                     .merge(p.subject(), p.actualSeconds() / 3600.0d, Double::sum);
         }
@@ -68,7 +81,7 @@ public final class DailyStatsService {
             if (!Objects.equals(userId, e.userId())) {
                 continue;
             }
-            LocalDate date = BusinessDate.of(e.createdAt());
+            LocalDate date = BusinessDate.of(e.createdAt(), cutoverHour);
             String key = e.subject() + "|" + e.chapter();
             errorsByChapter.computeIfAbsent(date, k -> new HashMap<>())
                     .merge(key, 1, Integer::sum);
@@ -78,7 +91,7 @@ public final class DailyStatsService {
             if (!Objects.equals(userId, e.userId())) {
                 continue;
             }
-            LocalDate date = BusinessDate.of(e.takenAt());
+            LocalDate date = BusinessDate.of(e.takenAt(), cutoverHour);
             examsByDate.computeIfAbsent(date, k -> new ArrayList<>())
                     .add(new MetricSnapshot.ExamPoint(
                             e.subject(), e.score(), e.fullScore(), date, e.seq()));

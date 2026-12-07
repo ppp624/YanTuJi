@@ -39,6 +39,12 @@ public class TodoController {
         return R.ok(todoService.create(UserContext.require(), request));
     }
 
+    @PostMapping("/from-diagnose")
+    public R<TodoDtos.TodoVO> fromDiagnose(
+            @Valid @RequestBody TodoDtos.DiagnoseRequest request) {
+        return R.ok(todoService.createFromDiagnose(UserContext.require(), request));
+    }
+
     @PutMapping("/{id}")
     public R<TodoDtos.TodoVO> update(@PathVariable Long id,
                                      @RequestBody TodoDtos.UpdateRequest request) {
@@ -94,7 +100,8 @@ public class TodoController {
 
     @GetMapping("/today")
     public R<List<TodoDtos.TodoVO>> today() {
-        return R.ok(todoService.list(UserContext.require(), clock.today(), null, null,
+        String userId = UserContext.require();
+        return R.ok(todoService.list(userId, clock.today(userId), null, null,
                 null, null, null, null, null));
     }
 

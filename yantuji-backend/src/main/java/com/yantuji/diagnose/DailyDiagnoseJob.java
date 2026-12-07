@@ -1,24 +1,24 @@
 package com.yantuji.diagnose;
 
+import com.yantuji.common.BusinessClock;
 import org.quartz.JobExecutionContext;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.quartz.QuartzJobBean;
-
-import java.time.LocalDate;
-import java.time.LocalDateTime;
 
 public class DailyDiagnoseJob extends QuartzJobBean {
 
-    private final DiagnoseOrchestrator orchestrator;
-    private final DiagnoseProperties properties;
+    @Autowired
+    private DiagnoseOrchestrator orchestrator;
 
-    public DailyDiagnoseJob(DiagnoseOrchestrator orchestrator, DiagnoseProperties properties) {
-        this.orchestrator = orchestrator;
-        this.properties = properties;
-    }
+    @Autowired
+    private DiagnoseProperties properties;
+
+    @Autowired
+    private BusinessClock clock;
 
     @Override
     protected void executeInternal(JobExecutionContext context) {
-        LocalDate bizDate = BusinessDate.of(LocalDateTime.now());
-        orchestrator.run(properties.userId(), bizDate);
+        String userId = properties.userId();
+        orchestrator.run(userId, clock.today(userId));
     }
 }

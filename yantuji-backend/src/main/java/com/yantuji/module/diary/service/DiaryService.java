@@ -46,7 +46,7 @@ public class DiaryService {
         LocalDateTime now = LocalDateTime.now();
         StudyDiaryEntity entity = new StudyDiaryEntity();
         entity.setUserId(userId);
-        entity.setStudyDate(request.studyDate() == null ? clock.today() : request.studyDate());
+        entity.setStudyDate(request.studyDate() == null ? clock.today(userId) : request.studyDate());
         entity.setSubject(request.subject() == null || request.subject().isBlank()
                 ? null : request.subject().trim());
         entity.setContent(content);
@@ -116,13 +116,13 @@ public class DiaryService {
     }
 
     public DiaryDtos.DraftVO draft(String userId, LocalDate date) {
-        LocalDate target = date == null ? clock.today() : date;
+        LocalDate target = date == null ? clock.today(userId) : date;
         long seconds = 0L;
         for (PomodoroDtos.SessionVO session : pomodoroService.sessions(userId, target, target)) {
             if (!"DONE".equals(session.status()) && !"PARTIAL".equals(session.status())) {
                 continue;
             }
-            if (session.startTime() != null && target.equals(clock.of(session.startTime()))) {
+            if (session.startTime() != null && target.equals(clock.of(session.startTime(), userId))) {
                 seconds += session.actualSeconds() == null ? 0L : session.actualSeconds();
             }
         }

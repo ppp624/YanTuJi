@@ -43,6 +43,17 @@ public final class TodoDtos {
     public record MoveRequest(String direction) {
     }
 
+    /** 学情诊断页一键生成复盘任务；ruleId 由服务端按诊断键稳定生成，重复点击幂等。 */
+    public record DiagnoseRequest(
+            @NotBlank String ruleCode,
+            String scopeKey,
+            String severity,
+            @NotBlank String message,
+            LocalDate studyDate,
+            String subject,
+            Integer estimatedMinutes) {
+    }
+
     public record TodoVO(
             Long id,
             String title,

@@ -1,6 +1,6 @@
 # 研途记（YanTuJi）
 
-考研学习管理与学情诊断系统：任务清单、番茄专注、阶段计划、学习日记，以及基于规则引擎的每日学情诊断。
+考研学习管理与学情诊断系统：任务清单、番茄专注、阶段计划、学习日记、账号设置、错题本、模考记录、学情诊断页与可视化大盘，以及基于规则引擎的每日学情诊断。
 
 - 前端：`yantuji-frontend/` — Vue 3 + Vite 6 + Element Plus + Pinia + vue-router
 - 后端：`yantuji-backend/` — Spring Boot 3.3.5 + MyBatis-Plus + MySQL 8 + Quartz
@@ -46,17 +46,42 @@ cd yantuji-frontend && npm run dev
 
 后端固定监听 **8081**，`vite.config.js` 的 `/api` 代理指向同一端口 —— 改端口必须两边一起改，`scripts/verify.mjs` 会校验。
 
+## 业务日与每日任务
+
+**业务日切分是按用户配置的**，不是全局固定 4 点：
+
+- `/settings`（`src/views/Settings.vue`）里的「日切时间」写入 `sys_user.cutover_hour`，取值 0–23，默认 4；`PUT /api/user/profile` 校验范围。
+- 所有「今天」、番茄/错题/考试的归集、日记草稿、待办统计、日结与诊断，一律走 `BusinessClock.today(userId)` / `of(moment, userId)` / `cutoverHour(userId)`；**禁止**调用无参 `clock.today()`，否则某用户改了日切后会算错日期。`scripts/verify.mjs` 会扫描所有调用点。
+- Quartz 每日链路顺序固定：**04:30 `DailyStatsJob`** 为全部用户日结 → **04:40 `DailyDiagnoseJob`** 跑诊断，保证诊断读到的日结是新的。也可手动触发 `POST /api/stats/daily/run` 与 `POST /api/diagnose/run`。
+- `GET /api/user/profile` 回显 `ProfileRequest` 里全部可写字段（含四个番茄时长参数），设置页刷新后不会退回默认值。
+
+CORS 允许 `GET, POST, PUT, PATCH, DELETE, OPTIONS`，两个 PATCH 状态接口可跨域调用（见 `WebConfig` 与 P0 文档，自检会校验两处一致）。
+
+## P1 模块
+
+| 页面 | 路由 | 后端接口 | 说明 |
+| --- | --- | --- | --- |
+| 错题本 | `/errors` | `/api/errors` | 题干摘要、科目、章节、错误原因、难度、下次复习日期；难度默认复习间隔为简单 7 天 / 中等 3 天 / 困难 1 天 |
+| 模考记录 | `/exams` | `/api/exams` | 科目、分数、满分、考试日期；得分率 `score / fullScore` 写入日结并供 `EXAM_RATE_DROP` 诊断规则使用 |
+| 学情诊断 | `/diagnose` | `/api/diagnose/run`、`/api/diagnose/results` | 展示诊断消息；一键生成复盘任务（按诊断键幂等） |
+| 学情大盘 | `/analytics` | `/api/stats/dashboard` | 科目时长占比、7/30 日趋势、日历热力图、连续打卡与断卡提示 |
+
+- 错题到期会自动生成 `source=ERROR` 的 Todo：04:30 日结任务统一生成，打开错题本页面也会补齐；幂等键为 `ERROR|错题ID|复习日`，重复执行不会重复建任务。
+- 诊断复盘任务由 `POST /api/todos/from-diagnose` 生成，幂等键为 `DIAGNOSE|UUID`，同一条诊断消息重复点击不会重复建任务。
+- 模考写入后立刻重算对应业务日的日结，诊断无需等待下一次 Quartz 即可读到最新得分率。
+- 旧库执行 `schema.sql` 会通过幂等 `ALTER` 补齐 `error_record` 新字段；演示数据见 `db/seed_raw.sql`。
+
 ## 验证：一条命令
 
 双击 **`check.bat`**，它依次执行：
 
 ```
-cd yantuji-backend && mvnw.cmd -o -B test   # 后端测试（23 个用例）
+cd yantuji-backend && mvnw.cmd -o -B test   # 后端 JUnit 5 测试
 cd yantuji-frontend && npm run build        # 前端生产构建
-node scripts/verify.mjs                     # 仓库自检（8 项，零第三方依赖）
+node scripts/verify.mjs                     # 仓库自检（零第三方依赖，项数以脚本输出为准）
 ```
 
-自检覆盖：必需文件、`.gitignore` 规则、索引里无 `node_modules`/`dist`/`target`、无明文数据库密码、前后端端口一致、路由组件存在、README 与 AGENTS.md 未与真实命令脱节、测试与构建入口齐全。
+自检覆盖：必需文件、`.gitignore` 规则、索引里无 `node_modules`/`dist`/`target`、无明文数据库密码、前后端端口一致、路由组件存在、**业务日调用全部带 userId**、**新增日切行为的离线测试存在**、CORS 的 PATCH 与 P0 文档一致、`/settings` 页面经唯一 API 入口接线、资料读写字段对称、Quartz 两个任务顺序正确、**P1 四页面与接口接线、错题到期任务幂等、模考得分率进入诊断、大盘字段完整**、文档未与新行为脱节、README 与 AGENTS.md 未与真实命令脱节。
 
 CI 在 push / PR 时跑同样三步，但用 `npm ci` 在干净环境安装（[.github/workflows/ci.yml](.github/workflows/ci.yml)）。
 
@@ -71,17 +96,17 @@ CI 在 push / PR 时跑同样三步，但用 `npm ci` 在干净环境安装（[.
 ├── P0接口约定文档.md                          # 接口契约
 ├── yantuji-frontend/
 │   ├── src/api/        统一 axios 实例与所有接口
-│   ├── src/views/      页面
+│   ├── src/views/      页面（Settings / ErrorBook / ExamBook / Diagnose / Analytics）
 │   ├── src/router/     路由与登录守卫
 │   ├── src/store/      Pinia 用户态
 │   └── vite.config.js  /api 代理
 └── yantuji-backend/
     ├── src/main/java/com/yantuji/
-    │   ├── common/      R、BizException、全局异常处理
+    │   ├── common/      R、BizException、全局异常处理、BusinessClock
     │   ├── security/    JWT 与鉴权拦截器
-    │   ├── module/      按业务域分层的 controller/dto/entity/mapper/service
-    │   ├── diagnose/    诊断规则引擎
-    │   └── dailystats/  日结聚合
+    │   ├── module/      按业务域分层（含 error 错题本、exam 模考、stats 大盘）
+    │   ├── diagnose/   诊断规则引擎、QuartzConfig、每日诊断任务
+    │   └── dailystats/  日结聚合与 DailyStatsJob
     └── src/main/resources/db/   建表与种子数据
 ```
 
@@ -100,6 +125,7 @@ CI 在 push / PR 时跑同样三步，但用 `npm ci` 在干净环境安装（[.
 - **`/api/...` 返回 `401 请先登录`**：正常鉴权，未登录时前端会跳 `/login`，不是故障。
 - **改了 `application.yml` 没生效**：运行时读的是 jar 里的配置副本，必须重新 `mvnw.cmd -DskipTests package` 再重启。
 - **页面能开但接口 500**：检查 MySQL 3306 是否在跑、`application-local.yml` 的密码是否正确。
+- **改了日切时间但「今天」没变**：日切只影响业务日归集，不替换浏览器本地日期；改完刷新资料，并确认后端 jar 是最新构建。
 - **MySQL 服务显示 Stopped 但数据库可用**：本机常以 `mysqld.exe` 独立进程运行，以 3306 端口为准。
 
 ## 文档索引

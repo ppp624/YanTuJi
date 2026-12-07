@@ -96,11 +96,11 @@ REM ---------- Report ----------
 echo.
 echo --------------------------------------------------
 echo   MySQL=%MYSQL_OK%  Backend=%BE_OK%  Frontend=%FE_OK%
-echo   URL: http://127.0.0.1:5173/diary
+echo   URL: http://127.0.0.1:5173/dashboard
 echo --------------------------------------------------
 echo.
 if /I "%~1"=="--no-pause" goto :eof
-if "%BE_OK%"=="1" if "%FE_OK%"=="1" start "" http://127.0.0.1:5173/diary
+if "%BE_OK%"=="1" if "%FE_OK%"=="1" start "" http://127.0.0.1:5173/dashboard
 echo Close the "YantuJi ..." windows to stop the services.
 pause
 goto :eof

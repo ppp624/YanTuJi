@@ -1,5 +1,6 @@
 package com.yantuji.diagnose.persistence;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.yantuji.diagnose.DiagnosisResult;
 import com.yantuji.diagnose.EvidenceSnapshot;
 import com.yantuji.diagnose.ResultSink;
@@ -7,8 +8,8 @@ import com.yantuji.diagnose.Scope;
 import com.yantuji.diagnose.Severity;
 import org.springframework.dao.DuplicateKeyException;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -48,14 +49,23 @@ public final class DbResultSink implements ResultSink {
 
     @Override
     public List<DiagnosisResult> findAll() {
-        List<DiagnosisResult> results = new ArrayList<>();
-        for (ResultEntity entity : mapper.selectList(null)) {
-            results.add(new DiagnosisResult(
-                    entity.getUserId(), entity.getRuleCode(), entity.getStudyDate(),
-                    entity.getScopeKey(), Severity.valueOf(entity.getSeverity()),
-                    entity.getMessage(), parseEvidence(entity.getEvidenceJson())));
-        }
-        return results;
+        return mapper.selectList(null).stream().map(DbResultSink::toResult).toList();
+    }
+
+    @Override
+    public List<DiagnosisResult> findByUser(String userId, LocalDate studyDate) {
+        return mapper.selectList(new LambdaQueryWrapper<ResultEntity>()
+                        .eq(ResultEntity::getUserId, userId)
+                        .eq(studyDate != null, ResultEntity::getStudyDate, studyDate)
+                        .orderByDesc(ResultEntity::getGeneratedAt))
+                .stream().map(DbResultSink::toResult).toList();
+    }
+
+    private static DiagnosisResult toResult(ResultEntity entity) {
+        return new DiagnosisResult(
+                entity.getUserId(), entity.getRuleCode(), entity.getStudyDate(),
+                entity.getScopeKey(), Severity.valueOf(entity.getSeverity()),
+                entity.getMessage(), parseEvidence(entity.getEvidenceJson()));
     }
 
     private static EvidenceSnapshot parseEvidence(String json) {

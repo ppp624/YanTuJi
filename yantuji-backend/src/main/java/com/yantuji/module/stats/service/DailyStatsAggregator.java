@@ -1,6 +1,7 @@
 package com.yantuji.module.stats.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.yantuji.common.BusinessClock;
 import com.yantuji.dailystats.DailyStat;
 import com.yantuji.dailystats.DailyStatsService;
 import com.yantuji.dailystats.RawDataRepository;
@@ -23,12 +24,15 @@ public class DailyStatsAggregator {
     private final RawDataRepository rawData;
     private final DailyStatMapper mapper;
     private final UserService userService;
+    private final BusinessClock clock;
     private final DailyStatsService service = new DailyStatsService();
 
-    public DailyStatsAggregator(RawDataRepository rawData, DailyStatMapper mapper, UserService userService) {
+    public DailyStatsAggregator(RawDataRepository rawData, DailyStatMapper mapper,
+                                UserService userService, BusinessClock clock) {
         this.rawData = rawData;
         this.mapper = mapper;
         this.userService = userService;
+        this.clock = clock;
     }
 
     @Transactional
@@ -44,7 +48,7 @@ public class DailyStatsAggregator {
                 userId, bizDate,
                 rawData.pomodoros(userId), rawData.todos(userId),
                 rawData.errors(userId), rawData.exams(userId),
-                subjects, List.of());
+                subjects, List.of(), clock.cutoverHour(userId));
         save(result.dailyStats());
         return result;
     }

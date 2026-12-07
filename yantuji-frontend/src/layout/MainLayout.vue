@@ -13,10 +13,15 @@
         <el-menu-item index="/todos"><el-icon><List /></el-icon>任务清单</el-menu-item>
         <el-menu-item index="/pomodoro"><el-icon><Timer /></el-icon>番茄专注</el-menu-item>
         <el-menu-item index="/stages"><el-icon><Flag /></el-icon>阶段计划</el-menu-item>
-        <el-menu-item index="/diary"><el-icon><NotebookPen /></el-icon>学习日记</el-menu-item>
+        <el-menu-item index="/diary"><el-icon><Notebook /></el-icon>学习日记</el-menu-item>
+        <el-menu-item index="/errors"><el-icon><Document /></el-icon>错题本</el-menu-item>
+        <el-menu-item index="/exams"><el-icon><Aim /></el-icon>模考记录</el-menu-item>
+        <el-menu-item index="/diagnose"><el-icon><DataAnalysis /></el-icon>学情诊断</el-menu-item>
+        <el-menu-item index="/analytics"><el-icon><TrendCharts /></el-icon>学情大盘</el-menu-item>
+        <el-menu-item index="/settings"><el-icon><Setting /></el-icon>账号设置</el-menu-item>
       </el-menu>
       <div class="aside-footer">
-        <div class="muted">服务端权威计时 · 业务日 04:00 日切</div>
+        <div class="muted">服务端权威计时 · 业务日切可在设置中调整</div>
       </div>
     </el-aside>
 

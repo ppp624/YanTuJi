@@ -280,6 +280,8 @@ public class UserService {
         return new UserDtos.UserVO(
                 user.getId(), user.getUsername(), user.getNickname(), user.getRole(),
                 user.getTargetSchool(), user.getMajor(), subjects, user.getExamDate(),
-                user.getDailyGoalMinutes(), user.getCutoverHour());
+                user.getDailyGoalMinutes(), user.getCutoverHour(),
+                user.getPomodoroMinutes(), user.getShortBreakMinutes(),
+                user.getLongBreakMinutes(), user.getLongBreakCycle());
     }
 }

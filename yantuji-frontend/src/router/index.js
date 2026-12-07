@@ -6,6 +6,11 @@ import Todos from '../views/Todos.vue'
 import Pomodoro from '../views/Pomodoro.vue'
 import Stages from '../views/Stages.vue'
 import Diary from '../views/Diary.vue'
+import ErrorBook from '../views/ErrorBook.vue'
+import ExamBook from '../views/ExamBook.vue'
+import Diagnose from '../views/Diagnose.vue'
+import Analytics from '../views/Analytics.vue'
+import Settings from '../views/Settings.vue'
 
 const routes = [
   { path: '/login', name: 'login', component: Login },
@@ -18,7 +23,12 @@ const routes = [
       { path: 'todos', name: 'todos', component: Todos, meta: { title: '任务清单' } },
       { path: 'pomodoro', name: 'pomodoro', component: Pomodoro, meta: { title: '番茄专注' } },
       { path: 'stages', name: 'stages', component: Stages, meta: { title: '阶段计划' } },
-      { path: 'diary', name: 'diary', component: Diary, meta: { title: '学习日记' } }
+      { path: 'diary', name: 'diary', component: Diary, meta: { title: '学习日记' } },
+      { path: 'errors', name: 'errors', component: ErrorBook, meta: { title: '错题本' } },
+      { path: 'exams', name: 'exams', component: ExamBook, meta: { title: '模考记录' } },
+      { path: 'diagnose', name: 'diagnose', component: Diagnose, meta: { title: '学情诊断' } },
+      { path: 'analytics', name: 'analytics', component: Analytics, meta: { title: '学情大盘' } },
+      { path: 'settings', name: 'settings', component: Settings, meta: { title: '账号设置' } }
     ]
   }
 ]

@@ -26,4 +26,25 @@ public final class StatsDtos {
             int errorNew,
             Double examRate) {
     }
+
+    public record SubjectSeconds(String subject, long seconds, double percent) {
+    }
+
+    public record TrendPoint(LocalDate date, long seconds) {
+    }
+
+    public record HeatmapCell(LocalDate date, long seconds, int level) {
+    }
+
+    public record DashboardVO(
+            LocalDate studyDate,
+            List<SubjectSeconds> subjectShares,
+            List<TrendPoint> trend7,
+            List<TrendPoint> trend30,
+            List<HeatmapCell> heatmap,
+            int streakDays,
+            boolean broken,
+            int brokenDays,
+            String checkinHint) {
+    }
 }

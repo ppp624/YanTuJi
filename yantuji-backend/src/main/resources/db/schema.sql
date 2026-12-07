@@ -113,10 +113,17 @@ CREATE TABLE IF NOT EXISTS study_diary (
 CREATE TABLE IF NOT EXISTS error_record (
     id BIGINT PRIMARY KEY AUTO_INCREMENT,
     user_id VARCHAR(64) NOT NULL,
+    title VARCHAR(200) NOT NULL DEFAULT '',
     subject VARCHAR(64) NOT NULL,
     chapter VARCHAR(128) NOT NULL,
+    reason VARCHAR(255) NOT NULL DEFAULT '',
+    difficulty VARCHAR(16) NOT NULL DEFAULT 'MEDIUM',
+    next_review_date DATE NULL,
     created_at DATETIME NOT NULL,
-    KEY idx_error_user_time (user_id, created_at)
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted TINYINT(1) NOT NULL DEFAULT 0,
+    KEY idx_error_user_time (user_id, created_at),
+    KEY idx_error_user_review (user_id, next_review_date, deleted)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 
 CREATE TABLE IF NOT EXISTS exam_record (
@@ -170,3 +177,62 @@ CREATE TABLE IF NOT EXISTS diagnose_result (
     generated_at DATETIME NOT NULL,
     UNIQUE KEY uk_diagnose_result_idempotency (user_id, rule_code, scope_key, study_date)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
+-- P1 迁移：已有演示库的 error_record 需要补齐错题本字段。
+-- 用 PREPARE 做幂等 ALTER，避免 mysql 客户端对 DELIMITER 的依赖。
+SELECT COUNT(*) INTO @yantuji_has_col
+  FROM information_schema.COLUMNS
+ WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'error_record' AND COLUMN_NAME = 'title';
+SET @yantuji_ddl = IF(@yantuji_has_col = 0,
+  'ALTER TABLE error_record ADD COLUMN title VARCHAR(200) NOT NULL DEFAULT '''' AFTER user_id',
+  'SELECT 1');
+PREPARE yantuji_stmt FROM @yantuji_ddl; EXECUTE yantuji_stmt; DEALLOCATE PREPARE yantuji_stmt;
+
+SELECT COUNT(*) INTO @yantuji_has_col
+  FROM information_schema.COLUMNS
+ WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'error_record' AND COLUMN_NAME = 'reason';
+SET @yantuji_ddl = IF(@yantuji_has_col = 0,
+  'ALTER TABLE error_record ADD COLUMN reason VARCHAR(255) NOT NULL DEFAULT '''' AFTER chapter',
+  'SELECT 1');
+PREPARE yantuji_stmt FROM @yantuji_ddl; EXECUTE yantuji_stmt; DEALLOCATE PREPARE yantuji_stmt;
+
+SELECT COUNT(*) INTO @yantuji_has_col
+  FROM information_schema.COLUMNS
+ WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'error_record' AND COLUMN_NAME = 'difficulty';
+SET @yantuji_ddl = IF(@yantuji_has_col = 0,
+  'ALTER TABLE error_record ADD COLUMN difficulty VARCHAR(16) NOT NULL DEFAULT ''MEDIUM'' AFTER reason',
+  'SELECT 1');
+PREPARE yantuji_stmt FROM @yantuji_ddl; EXECUTE yantuji_stmt; DEALLOCATE PREPARE yantuji_stmt;
+
+SELECT COUNT(*) INTO @yantuji_has_col
+  FROM information_schema.COLUMNS
+ WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'error_record' AND COLUMN_NAME = 'next_review_date';
+SET @yantuji_ddl = IF(@yantuji_has_col = 0,
+  'ALTER TABLE error_record ADD COLUMN next_review_date DATE NULL AFTER difficulty',
+  'SELECT 1');
+PREPARE yantuji_stmt FROM @yantuji_ddl; EXECUTE yantuji_stmt; DEALLOCATE PREPARE yantuji_stmt;
+
+SELECT COUNT(*) INTO @yantuji_has_col
+  FROM information_schema.COLUMNS
+ WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'error_record' AND COLUMN_NAME = 'updated_at';
+SET @yantuji_ddl = IF(@yantuji_has_col = 0,
+  'ALTER TABLE error_record ADD COLUMN updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP AFTER created_at',
+  'SELECT 1');
+PREPARE yantuji_stmt FROM @yantuji_ddl; EXECUTE yantuji_stmt; DEALLOCATE PREPARE yantuji_stmt;
+
+SELECT COUNT(*) INTO @yantuji_has_col
+  FROM information_schema.COLUMNS
+ WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'error_record' AND COLUMN_NAME = 'deleted';
+SET @yantuji_ddl = IF(@yantuji_has_col = 0,
+  'ALTER TABLE error_record ADD COLUMN deleted TINYINT(1) NOT NULL DEFAULT 0 AFTER updated_at',
+  'SELECT 1');
+PREPARE yantuji_stmt FROM @yantuji_ddl; EXECUTE yantuji_stmt; DEALLOCATE PREPARE yantuji_stmt;
+
+SELECT COUNT(*) INTO @yantuji_has_col
+  FROM information_schema.STATISTICS
+ WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'error_record'
+   AND INDEX_NAME = 'idx_error_user_review';
+SET @yantuji_ddl = IF(@yantuji_has_col = 0,
+  'CREATE INDEX idx_error_user_review ON error_record (user_id, next_review_date, deleted)',
+  'SELECT 1');
+PREPARE yantuji_stmt FROM @yantuji_ddl; EXECUTE yantuji_stmt; DEALLOCATE PREPARE yantuji_stmt;

@@ -188,13 +188,14 @@ public class PomodoroService {
     }
 
     public List<PomodoroDtos.SessionVO> sessions(String userId, LocalDate from, LocalDate to) {
-        LocalDateTime fromTime = from == null ? null : from.atStartOfDay().minusHours(6);
-        LocalDateTime toTime = to == null ? null : to.plusDays(1).atStartOfDay().minusHours(6);
+        int cutover = clock.cutoverHour(userId);
+        LocalDateTime fromTime = from == null ? null : from.atStartOfDay().plusHours(cutover);
+        LocalDateTime toTime = to == null ? null : to.plusDays(1).atStartOfDay().plusHours(cutover);
         return mapper.selectList(new LambdaQueryWrapper<PomodoroSessionEntity>()
                         .eq(PomodoroSessionEntity::getUserId, userId)
                         .eq(PomodoroSessionEntity::getDeleted, 0)
                         .ge(fromTime != null, PomodoroSessionEntity::getStartTime, fromTime)
-                        .le(toTime != null, PomodoroSessionEntity::getStartTime, toTime)
+                        .lt(toTime != null, PomodoroSessionEntity::getStartTime, toTime)
                         .orderByDesc(PomodoroSessionEntity::getStartTime))
                 .stream().map(this::toVO).toList();
     }
@@ -203,7 +204,7 @@ public class PomodoroService {
         List<PomodoroSessionEntity> all = mapper.selectList(new LambdaQueryWrapper<PomodoroSessionEntity>()
                 .eq(PomodoroSessionEntity::getUserId, userId)
                 .eq(PomodoroSessionEntity::getDeleted, 0));
-        LocalDate today = clock.today();
+        LocalDate today = clock.today(userId);
         LocalDate weekStart = today.minusDays(6);
         LocalDate monthStart = today.withDayOfMonth(1);
 
@@ -221,7 +222,7 @@ public class PomodoroService {
             if (e.getStartTime() == null) {
                 continue;
             }
-            LocalDate date = clock.of(e.getStartTime());
+            LocalDate date = clock.of(e.getStartTime(), userId);
             long seconds = e.getActualSeconds() == null ? 0L : e.getActualSeconds();
             if ("DONE".equals(e.getStatus()) || "PARTIAL".equals(e.getStatus())) {
                 if (today.equals(date)) {
@@ -312,6 +313,6 @@ public class PomodoroService {
                 e.getId(), e.getSubject(), e.getTaskId(), e.getStageId(),
                 e.getStartTime(), e.getEndTime(), e.getPlannedSeconds(), e.getActualSeconds(),
                 e.getPauseSeconds(), e.getStatus(), e.getAnomaly(),
-                e.getStartTime() == null ? null : clock.of(e.getStartTime()));
+                e.getStartTime() == null ? null : clock.of(e.getStartTime(), e.getUserId()));
     }
 }

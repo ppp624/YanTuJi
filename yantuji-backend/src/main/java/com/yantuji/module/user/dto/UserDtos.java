@@ -42,6 +42,7 @@ public final class UserDtos {
             Integer longBreakCycle) {
     }
 
+    /** 返回字段必须与 ProfileRequest 可写字段对称，否则设置页读回旧值。 */
     public record UserVO(
             String userId,
             String username,
@@ -52,7 +53,11 @@ public final class UserDtos {
             List<String> subjects,
             LocalDate examDate,
             Integer dailyGoalMinutes,
-            Integer cutoverHour) {
+            Integer cutoverHour,
+            Integer pomodoroMinutes,
+            Integer shortBreakMinutes,
+            Integer longBreakMinutes,
+            Integer longBreakCycle) {
     }
 
     public record SubjectRequest(@NotBlank String name) {

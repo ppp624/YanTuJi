@@ -56,6 +56,15 @@ QuartzConfig / DailyDiagnoseJob  每日 4 点触发；也可 POST /api/diagnose/
 
 规则是数据不是代码：新增诊断规则应往 `db/data.sql` / 种子数据加记录，而不是新建 Java 类。
 
+### 4.1 P1 数据如何进入诊断
+
+- **错题本**（`module/error/`）：`error_record` 补充题干、错误原因、难度、下次复习日期；`ErrorReviewTodoService` 负责到期生成 Todo，幂等键 `ERROR|错题ID|复习日`。04:30 `DailyStatsJob` 统一生成，错题页面查询也会补齐，不改 Quartz 触发器数量。
+- **模考记录**（`module/exam/`）：`ExamBookService` 写入 `exam_record` 后立即重算业务日日结；`RawDataRepository` 按用户读取分数与满分，`MetricSnapshot.ExamPoint.rate()` 统一算得分率，供 `EXAM_RATE_DROP` 规则使用。
+- **学情诊断页**：`/api/diagnose/run` 默认取当前登录用户；`/api/diagnose/results` 读已落库结果，避免幂等重跑时页面空白。一键复盘由 `TodoService.createFromDiagnose` 生成，幂等键由服务端按诊断三元组计算。
+- **学情大盘**（`module/stats/service/DashboardService.java`）：`build(today, points, days)` 是纯函数，页面数据全部来自 `/api/stats/dashboard`；日期由 `BusinessClock.today(userId)` / `cutoverHour(userId)` 折算，`/settings` 改日切后大盘同步；连续打卡按业务日计算，热力图按当日有效番茄时长分级。
+
+**Quartz 注入例外**：`DailyStatsJob` / `DailyDiagnoseJob` 由 Quartz 自己实例化，不走 Spring 构造器注入，只能用 `@Autowired` 字段注入；其余 Spring Bean 一律构造器注入。新增依赖时不要破坏这个例外。
+
 ## 5. 前端约定
 
 | 层 | 位置 | 规则 |

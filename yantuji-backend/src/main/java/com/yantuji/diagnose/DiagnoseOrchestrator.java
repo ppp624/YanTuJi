@@ -1,6 +1,7 @@
 package com.yantuji.diagnose;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.yantuji.common.BusinessClock;
 import com.yantuji.dailystats.DailyStat;
 import com.yantuji.dailystats.DailyStatsService;
 import com.yantuji.dailystats.RawDataRepository;
@@ -22,15 +23,17 @@ public class DiagnoseOrchestrator {
     private final DiagnosisEngine engine;
     private final DailyStatMapper dailyStatMapper;
     private final DiagnoseProperties properties;
+    private final BusinessClock clock;
 
     public DiagnoseOrchestrator(RawDataRepository rawData, DbRuleLoader ruleLoader,
                                 DiagnosisEngine engine, DailyStatMapper dailyStatMapper,
-                                DiagnoseProperties properties) {
+                                DiagnoseProperties properties, BusinessClock clock) {
         this.rawData = rawData;
         this.ruleLoader = ruleLoader;
         this.engine = engine;
         this.dailyStatMapper = dailyStatMapper;
         this.properties = properties;
+        this.clock = clock;
     }
 
     public List<DiagnosisResult> run(String userId, LocalDate bizDate) {
@@ -38,7 +41,7 @@ public class DiagnoseOrchestrator {
                 userId, bizDate,
                 rawData.pomodoros(userId), rawData.todos(userId),
                 rawData.errors(userId), rawData.exams(userId),
-                properties.subjects(), properties.chapterKeys());
+                properties.subjects(), properties.chapterKeys(), clock.cutoverHour(userId));
 
         saveDailyStats(aggregated.dailyStats());
 

@@ -70,7 +70,7 @@ public class StageService {
         entity.setEndDate(end);
         entity.setPlannedMinutes(request.plannedMinutes());
         entity.setGoal(request.goal());
-        entity.setStatus(initialStatus(start, end));
+        entity.setStatus(initialStatus(userId, start, end));
         entity.setCreatedAt(now);
         entity.setUpdatedAt(now);
         entity.setDeleted(0);
@@ -187,7 +187,7 @@ public class StageService {
                 ? "未分类" : request.subject().trim();
         String priority = request.priority() == null || request.priority().isBlank()
                 ? "MEDIUM" : request.priority().trim().toUpperCase();
-        LocalDate today = clock.today();
+        LocalDate today = clock.today(userId);
         LocalDate begin = today.isBefore(stage.getStartDate()) ? stage.getStartDate() : today;
         if (begin.isAfter(stage.getEndDate())) {
             begin = stage.getEndDate();
@@ -225,8 +225,8 @@ public class StageService {
                 });
     }
 
-    private String initialStatus(LocalDate start, LocalDate end) {
-        LocalDate today = clock.today();
+    private String initialStatus(String userId, LocalDate start, LocalDate end) {
+        LocalDate today = clock.today(userId);
         if (today.isBefore(start)) {
             return "NOT_STARTED";
         }
@@ -242,7 +242,7 @@ public class StageService {
     }
 
     private StageDtos.StageVO toVO(PlanStageEntity e) {
-        LocalDate today = clock.today();
+        LocalDate today = clock.today(e.getUserId());
         long invested = investedMinutes(e.getUserId(), e.getId());
         long totalDays = Math.max(1L, ChronoUnit.DAYS.between(e.getStartDate(), e.getEndDate()) + 1);
         long elapsed = ChronoUnit.DAYS.between(e.getStartDate(), today) + 1;

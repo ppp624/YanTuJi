@@ -69,7 +69,8 @@ export const todoApi = {
   setStatus: (id, status) => http.patch(`/todos/${id}/status`, { status }),
   batchStatus: (ids, status) => http.post('/todos/batch/status', { ids, status }),
   batchDelete: (ids) => http.post('/todos/batch/delete', { ids }),
-  move: (id, direction) => http.post(`/todos/${id}/move`, { direction })
+  move: (id, direction) => http.post(`/todos/${id}/move`, { direction }),
+  createFromDiagnose: (data) => http.post('/todos/from-diagnose', data)
 }
 
 export const pomodoroApi = {
@@ -105,14 +106,32 @@ export const stageApi = {
   batchTodos: (id, data) => http.post(`/stages/${id}/todos/batch`, data)
 }
 
+export const errorApi = {
+  list: (params) => http.get('/errors', { params }),
+  due: () => http.get('/errors/due'),
+  create: (data) => http.post('/errors', data),
+  update: (id, data) => http.put(`/errors/${id}`, data),
+  remove: (id) => http.delete(`/errors/${id}`),
+  generateTodos: () => http.post('/errors/generate-todos')
+}
+
+export const examApi = {
+  list: (params) => http.get('/exams', { params }),
+  create: (data) => http.post('/exams', data),
+  update: (id, data) => http.put(`/exams/${id}`, data),
+  remove: (id) => http.delete(`/exams/${id}`)
+}
+
 export const statsApi = {
   overview: () => http.get('/stats/overview'),
   daily: (params) => http.get('/stats/daily', { params }),
+  dashboard: (params) => http.get('/stats/dashboard', { params }),
   runDaily: (date) => http.post('/stats/daily/run', null, { params: { date } })
 }
 
 export const diagnoseApi = {
-  run: (params) => http.post('/diagnose/run', null, { params })
+  run: (params) => http.post('/diagnose/run', null, { params }),
+  results: (params) => http.get('/diagnose/results', { params })
 }
 
 export default http
