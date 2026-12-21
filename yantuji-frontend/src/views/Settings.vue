@@ -38,6 +38,14 @@
               <el-option v-for="h in 24" :key="h - 1" :label="`${h - 1}:00`" :value="h - 1" />
             </el-select>
           </el-form-item>
+          <el-form-item label="外观主题">
+            <el-radio-group v-model="profile.themeMode">
+              <el-radio-button value="light">浅色</el-radio-button>
+              <el-radio-button value="dark">深色</el-radio-button>
+            </el-radio-group>
+            <el-color-picker v-model="profile.themeColor" :predefine="presetColors" />
+            <span class="unit">强调色</span>
+          </el-form-item>
           <el-form-item label="专注时长">
             <el-input-number v-model="profile.pomodoroMinutes" :min="1" :max="180" /> <span class="unit">分钟</span>
           </el-form-item>
@@ -52,6 +60,7 @@
           </el-form-item>
           <el-form-item>
             <el-button type="primary" :loading="savingProfile" @click="saveProfile">保存设置</el-button>
+            <el-button @click="reopenGuide">重新查看引导</el-button>
           </el-form-item>
         </el-form>
       </el-card>
@@ -107,8 +116,10 @@ const store = useUserStore()
 const profile = reactive({
   username: '', nickname: '', targetSchool: '', major: '', examDate: '',
   dailyGoalMinutes: 240, cutoverHour: 4,
-  pomodoroMinutes: 25, shortBreakMinutes: 5, longBreakMinutes: 15, longBreakCycle: 4
+  pomodoroMinutes: 25, shortBreakMinutes: 5, longBreakMinutes: 15, longBreakCycle: 4,
+  themeMode: 'light', themeColor: '#4F46E5', onboardingDone: false
 })
+const presetColors = ['#4F46E5', '#2563EB', '#0891B2', '#16A34A', '#EA580C', '#DB2777']
 const subjects = ref([])
 const selectedSubjects = ref([])
 const newSubject = ref('')
@@ -125,7 +136,9 @@ async function load() {
       examDate: data.examDate || '', subjects: data.subjects || [],
       dailyGoalMinutes: data.dailyGoalMinutes ?? 240, cutoverHour: data.cutoverHour ?? 4,
       pomodoroMinutes: data.pomodoroMinutes ?? 25, shortBreakMinutes: data.shortBreakMinutes ?? 5,
-      longBreakMinutes: data.longBreakMinutes ?? 15, longBreakCycle: data.longBreakCycle ?? 4
+      longBreakMinutes: data.longBreakMinutes ?? 15, longBreakCycle: data.longBreakCycle ?? 4,
+      themeMode: data.themeMode || 'light', themeColor: data.themeColor || '#4F46E5',
+      onboardingDone: data.onboardingDone === true
     })
     selectedSubjects.value = [...(data.subjects || [])]
     subjects.value = await authApi.subjects()
@@ -150,13 +163,24 @@ async function saveProfile() {
       pomodoroMinutes: profile.pomodoroMinutes,
       shortBreakMinutes: profile.shortBreakMinutes,
       longBreakMinutes: profile.longBreakMinutes,
-      longBreakCycle: profile.longBreakCycle
+      longBreakCycle: profile.longBreakCycle,
+      themeMode: profile.themeMode,
+      themeColor: profile.themeColor,
+      onboardingDone: profile.onboardingDone
     })
     await store.loadProfile()
     ElMessage.success('设置已保存')
   } catch (e) { /* API 层已提示 */ } finally {
     savingProfile.value = false
   }
+}
+
+async function reopenGuide() {
+  try {
+    await authApi.updateProfile({ onboardingDone: false })
+    await store.loadProfile()
+    window.dispatchEvent(new Event('yantuji:open-onboarding'))
+  } catch (e) { /* API 层已提示 */ }
 }
 
 async function addSubject() {

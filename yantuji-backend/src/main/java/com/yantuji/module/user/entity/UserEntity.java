@@ -26,6 +26,9 @@ public class UserEntity {
     private Integer shortBreakMinutes;
     private Integer longBreakMinutes;
     private Integer longBreakCycle;
+    private String themeMode;
+    private String themeColor;
+    private Integer onboardingDone;
     private Integer tokenVersion;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
@@ -61,6 +64,12 @@ public class UserEntity {
     public void setLongBreakMinutes(Integer longBreakMinutes) { this.longBreakMinutes = longBreakMinutes; }
     public Integer getLongBreakCycle() { return longBreakCycle; }
     public void setLongBreakCycle(Integer longBreakCycle) { this.longBreakCycle = longBreakCycle; }
+    public String getThemeMode() { return themeMode; }
+    public void setThemeMode(String themeMode) { this.themeMode = themeMode; }
+    public String getThemeColor() { return themeColor; }
+    public void setThemeColor(String themeColor) { this.themeColor = themeColor; }
+    public Integer getOnboardingDone() { return onboardingDone; }
+    public void setOnboardingDone(Integer onboardingDone) { this.onboardingDone = onboardingDone; }
     public Integer getTokenVersion() { return tokenVersion; }
     public void setTokenVersion(Integer tokenVersion) { this.tokenVersion = tokenVersion; }
     public LocalDateTime getCreatedAt() { return createdAt; }

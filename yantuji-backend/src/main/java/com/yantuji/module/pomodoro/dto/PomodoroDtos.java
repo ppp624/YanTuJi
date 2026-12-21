@@ -1,5 +1,7 @@
 package com.yantuji.module.pomodoro.dto;
 
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 
 import java.time.LocalDate;
@@ -11,7 +13,8 @@ public final class PomodoroDtos {
     private PomodoroDtos() {
     }
 
-    public record StartRequest(@NotBlank String subject, Long taskId) {
+    public record StartRequest(@NotBlank String subject, Long taskId,
+                               @Min(1) @Max(180) Integer plannedMinutes) {
     }
 
     public record ConfigRequest(

@@ -4,6 +4,7 @@ import com.yantuji.common.BusinessClock;
 import com.yantuji.common.R;
 import com.yantuji.dailystats.persistence.DailyStatEntity;
 import com.yantuji.module.stats.dto.StatsDtos;
+import com.yantuji.module.stats.service.AchievementService;
 import com.yantuji.module.stats.service.DailyStatsAggregator;
 import com.yantuji.module.stats.service.DashboardService;
 import com.yantuji.module.todo.dto.TodoDtos;
@@ -33,15 +34,18 @@ public class StatsController {
     private final UserService userService;
     private final BusinessClock clock;
     private final DashboardService dashboardService;
+    private final AchievementService achievementService;
 
     public StatsController(DailyStatsAggregator aggregator, TodoService todoService,
                            UserService userService, BusinessClock clock,
-                           DashboardService dashboardService) {
+                           DashboardService dashboardService,
+                           AchievementService achievementService) {
         this.aggregator = aggregator;
         this.todoService = todoService;
         this.userService = userService;
         this.clock = clock;
         this.dashboardService = dashboardService;
+        this.achievementService = achievementService;
     }
 
     @PostMapping("/daily/run")
@@ -72,6 +76,11 @@ public class StatsController {
     public R<StatsDtos.DashboardVO> dashboard(
             @RequestParam(required = false, defaultValue = "30") int days) {
         return R.ok(dashboardService.dashboard(UserContext.require(), days));
+    }
+
+    @GetMapping("/achievements")
+    public R<List<StatsDtos.AchievementVO>> achievements() {
+        return R.ok(achievementService.list(UserContext.require()));
     }
 
     @GetMapping("/overview")

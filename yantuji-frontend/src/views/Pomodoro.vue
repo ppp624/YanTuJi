@@ -24,6 +24,20 @@
             </div>
           </template>
           <template v-else>
+            <div class="preset-head">选择预设</div>
+            <div class="preset-row">
+              <el-button
+                v-for="p in presets"
+                :key="p.minutes"
+                size="small"
+                :type="activePreset === p.minutes ? 'primary' : 'default'"
+                round
+                @click="choosePreset(p.minutes)"
+              >
+                {{ p.label }} {{ p.minutes }} 分钟
+              </el-button>
+            </div>
+            <div class="muted preset-note">仅本次会话生效，不会修改账号设置里的番茄参数。</div>
             <el-form :inline="true" class="mt16 center-actions" @submit.prevent="start">
               <el-form-item label="科目">
                 <el-input v-model="startForm.subject" placeholder="请输入科目" style="width: 120px" />
@@ -63,8 +77,35 @@
         </div>
 
         <div class="card mt16">
+          <div class="page-header">
+            <h3>今日节奏</h3>
+            <span class="muted">{{ todaySessions.length }} 次番茄</span>
+          </div>
+          <div v-if="todaySessions.length" class="rhythm-list">
+            <div v-for="s in todaySessions.slice(0, 6)" :key="s.id" class="rhythm-item">
+              <span class="rhythm-dot" :class="rhythmDotClass(s.status)"></span>
+              <span class="rhythm-time">{{ formatTime(s.startTime).slice(-5) }}</span>
+              <span class="rhythm-subject">{{ s.subject }}</span>
+              <el-tag size="small" :type="rhythmTagType(s.status)">{{ statusText(s.status) }}</el-tag>
+              <span class="rhythm-duration">{{ formatMinutes(s.actualSeconds || s.plannedSeconds) }}</span>
+            </div>
+          </div>
+          <div v-else class="empty-state compact">
+            <div class="empty-icon"><el-icon><Timer /></el-icon></div>
+            <div class="empty-title">今天还没有番茄</div>
+            <div class="empty-desc">选一个预设开始计时，完成后这里会出现今日节奏。</div>
+          </div>
+        </div>
+
+        <div class="card mt16">
           <div class="page-header"><h3>今日记录</h3></div>
-          <el-table :data="sessions" size="small" empty-text="暂无记录">
+          <el-table :data="todaySessions" size="small">
+            <template #empty>
+              <div class="empty-state compact">
+                <div class="empty-title">今天还没有记录</div>
+                <div class="empty-desc">开始一次专注后，记录会自动出现在这里。</div>
+              </div>
+            </template>
             <el-table-column prop="subject" label="科目" width="90" />
             <el-table-column prop="startTime" label="开始时间" width="170">
               <template #default="{ row }">{{ formatTime(row.startTime) }}</template>
@@ -92,7 +133,7 @@
 <script setup>
 import { ref, reactive, computed, onMounted, onBeforeUnmount } from 'vue'
 import { ElMessage } from 'element-plus'
-import { pomodoroApi, todoApi } from '../api'
+import { pomodoroApi, todoApi, statsApi } from '../api'
 import { useUserStore } from '../store/user'
 
 const store = useUserStore()
@@ -102,10 +143,25 @@ const board = ref({})
 const config = reactive({ pomodoroMinutes: 25, shortBreakMinutes: 5, longBreakMinutes: 15, longBreakCycle: 4 })
 const tasks = ref([])
 const startForm = reactive({ subject: '', taskId: null })
+const todayDate = ref('')
+const presetOptions = [
+  { label: '标准专注', minutes: 25 },
+  { label: '深度专注', minutes: 50 },
+  { label: '长时冲刺', minutes: 90 }
+]
+const activePreset = ref(25)
+const presetTouched = ref(false)
 const now = ref(Date.now())
 let timer = null
 
 const isActive = computed(() => session.value && ['RUNNING', 'PAUSED'].includes(session.value.status))
+const presets = computed(() => {
+  const base = config.pomodoroMinutes || 25
+  const options = [{ label: '默认', minutes: base }, ...presetOptions]
+  return options.filter((p, i, arr) => arr.findIndex((x) => x.minutes === p.minutes) === i)
+})
+const todaySessions = computed(() =>
+  (sessions.value || []).filter((s) => s.studyDate === todayDate.value))
 const pauseAt = ref(null)
 const displayTime = computed(() => {
   if (!session.value?.startTime) return '00:00'
@@ -129,10 +185,24 @@ function statusText(s) {
     ABANDONED: '已放弃', ANOMALY: '异常关闭'
   }[s] || s || '未开始'
 }
+function choosePreset(minutes) {
+  activePreset.value = minutes
+  presetTouched.value = true
+}
+function rhythmTagType(status) {
+  if (status === 'DONE') return 'success'
+  if (status === 'ANOMALY' || status === 'ABANDONED') return 'danger'
+  if (status === 'PAUSED') return 'warning'
+  return 'info'
+}
+function rhythmDotClass(status) {
+  return `rhythm-${rhythmTagType(status)}`
+}
 
 async function load() {
-  const [running, list, bd, cfg] = await Promise.all([
-    pomodoroApi.running(), pomodoroApi.sessions(), pomodoroApi.board(), pomodoroApi.config()
+  const [running, list, bd, cfg, ov] = await Promise.all([
+    pomodoroApi.running(), pomodoroApi.sessions(), pomodoroApi.board(),
+    pomodoroApi.config(), statsApi.overview()
   ])
   session.value = running || null
   if (session.value?.status === 'PAUSED' && !pauseAt.value) {
@@ -144,10 +214,16 @@ async function load() {
   sessions.value = list || []
   board.value = bd || {}
   if (cfg) Object.assign(config, cfg)
+  todayDate.value = ov?.studyDate || ''
+  if (!presetTouched.value) activePreset.value = config.pomodoroMinutes || 25
 }
 
 async function start() {
-  await pomodoroApi.start({ subject: startForm.subject, taskId: startForm.taskId || undefined })
+  await pomodoroApi.start({
+    subject: startForm.subject,
+    taskId: startForm.taskId || undefined,
+    plannedMinutes: activePreset.value
+  })
   ElMessage.success('已开始，服务端已记录开始时间')
   await load()
 }
@@ -182,4 +258,25 @@ onBeforeUnmount(() => clearInterval(timer))
 .timer { font-size: 64px; font-weight: 700; letter-spacing: 2px; margin: 12px 0 4px; color: #334155; font-variant-numeric: tabular-nums; }
 .timer.running { color: var(--brand); }
 .center-actions { justify-content: center; }
+.preset-head { margin-top: 16px; font-size: 13px; color: var(--muted); }
+.preset-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; }
+.preset-note { margin-top: 8px; font-size: 12px; }
+.rhythm-list { display: flex; flex-direction: column; gap: 8px; }
+.rhythm-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #f8fafc;
+  font-size: 13px;
+}
+.rhythm-dot { width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; flex: none; }
+.rhythm-success { background: var(--success); }
+.rhythm-warning { background: var(--accent); }
+.rhythm-danger { background: var(--danger); }
+.rhythm-time { color: var(--muted); font-variant-numeric: tabular-nums; }
+.rhythm-subject { font-weight: 600; }
+.rhythm-duration { margin-left: auto; color: var(--muted); }
 </style>

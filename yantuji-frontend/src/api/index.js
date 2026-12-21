@@ -122,10 +122,16 @@ export const examApi = {
   remove: (id) => http.delete(`/exams/${id}`)
 }
 
+export const historyApi = {
+  list: (params) => http.get('/history', { params }),
+  detail: (id) => http.get(`/history/${id}`)
+}
+
 export const statsApi = {
   overview: () => http.get('/stats/overview'),
   daily: (params) => http.get('/stats/daily', { params }),
   dashboard: (params) => http.get('/stats/dashboard', { params }),
+  achievements: () => http.get('/stats/achievements'),
   runDaily: (date) => http.post('/stats/daily/run', null, { params: { date } })
 }
 

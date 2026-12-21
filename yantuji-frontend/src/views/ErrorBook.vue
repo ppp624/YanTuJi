@@ -35,7 +35,15 @@
     </div>
 
     <div class="card">
-      <el-table :data="rows" size="small" empty-text="还没有错题，先录入一道吧">
+      <el-table :data="rows" size="small">
+        <template #empty>
+          <div class="empty-state">
+            <div class="empty-icon"><el-icon><Document /></el-icon></div>
+            <div class="empty-title">还没有错题</div>
+            <div class="empty-desc">录一道错题，到期会自动生成复盘任务。</div>
+            <el-button type="primary" plain @click="openCreate">录入错题</el-button>
+          </div>
+        </template>
         <el-table-column prop="title" label="题干摘要" min-width="200" show-overflow-tooltip />
         <el-table-column prop="subject" label="科目" width="90" />
         <el-table-column prop="chapter" label="章节" width="140" show-overflow-tooltip />

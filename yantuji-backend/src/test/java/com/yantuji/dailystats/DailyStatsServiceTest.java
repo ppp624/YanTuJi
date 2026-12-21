@@ -8,6 +8,7 @@ import com.yantuji.diagnose.RuleSet;
 import com.yantuji.diagnose.SeedData;
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -100,6 +101,25 @@ class DailyStatsServiceTest {
                 .findFirst().orElseThrow();
 
         assertEquals(0.60d, day.examRate(), 1e-9);
+    }
+
+    @Test
+    void latestDailyExamRateIsReadyForDashboardCard() {
+        LocalDate earlier = SeedData.BIZ_DATE.minusDays(1);
+        List<Exam> exams = List.of(
+                new Exam(USER, SeedData.MATH, 60, 100, earlier.atTime(9, 0), 1),
+                new Exam(USER, SeedData.MATH, 80, 100, SeedData.BIZ_DATE.atTime(9, 0), 1),
+                new Exam(USER, SeedData.MATH, 90, 100, SeedData.BIZ_DATE.atTime(10, 0), 2));
+
+        List<DailyStat> days = new DailyStatsService().aggregate(USER, SeedData.BIZ_DATE,
+                List.of(), List.of(), List.of(), exams,
+                SeedData.SUBJECTS, SeedData.CHAPTER_KEYS).dailyStats();
+
+        assertEquals(0.60d, days.get(0).examRate(), 1e-9);
+        assertEquals(0.90d, days.get(1).examRate(), 1e-9);
+        DailyStat latest = days.get(days.size() - 1);
+        assertEquals(SeedData.BIZ_DATE, latest.studyDate());
+        assertEquals(0.90d, latest.examRate(), 1e-9);
     }
 
     @Test

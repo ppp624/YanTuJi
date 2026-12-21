@@ -67,8 +67,10 @@ class ExamBookServiceTest {
         ExamBookService service = new ExamBookService(mapper(new ArrayList<>()), aggregator, fixedClock());
 
         ExamDtos.ExamVO vo = service.create(USER, new ExamDtos.CreateRequest(
-                "数学", 98, 150, LocalDate.of(2026, 12, 2), null));
+                "数学", "2026 考研数学模拟卷（一）", 98, 150,
+                LocalDate.of(2026, 12, 2), null));
 
+        assertEquals("2026 考研数学模拟卷（一）", vo.paperName());
         assertEquals(1, vo.seq());
         assertEquals(0.6533d, vo.rate(), 1e-9);
         assertEquals(LocalDate.of(2026, 12, 2), vo.examDate());

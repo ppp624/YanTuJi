@@ -17,6 +17,9 @@ CREATE TABLE IF NOT EXISTS sys_user (
     short_break_minutes INT NOT NULL DEFAULT 5,
     long_break_minutes INT NOT NULL DEFAULT 15,
     long_break_cycle INT NOT NULL DEFAULT 4,
+    theme_mode VARCHAR(16) NOT NULL DEFAULT 'light',
+    theme_color VARCHAR(16) NOT NULL DEFAULT '#4F46E5',
+    onboarding_done TINYINT(1) NOT NULL DEFAULT 0,
     token_version INT NOT NULL DEFAULT 0,
     created_at DATETIME NOT NULL,
     updated_at DATETIME NOT NULL,
@@ -130,6 +133,7 @@ CREATE TABLE IF NOT EXISTS exam_record (
     id BIGINT PRIMARY KEY AUTO_INCREMENT,
     user_id VARCHAR(64) NOT NULL,
     subject VARCHAR(64) NOT NULL,
+    paper_name VARCHAR(128) NOT NULL DEFAULT '',
     score INT NOT NULL,
     full_score INT NOT NULL,
     exam_time DATETIME NOT NULL,
@@ -234,5 +238,39 @@ SELECT COUNT(*) INTO @yantuji_has_col
    AND INDEX_NAME = 'idx_error_user_review';
 SET @yantuji_ddl = IF(@yantuji_has_col = 0,
   'CREATE INDEX idx_error_user_review ON error_record (user_id, next_review_date, deleted)',
+  'SELECT 1');
+PREPARE yantuji_stmt FROM @yantuji_ddl; EXECUTE yantuji_stmt; DEALLOCATE PREPARE yantuji_stmt;
+
+-- 试卷名称：已有库的 exam_record 幂等补列。
+SELECT COUNT(*) INTO @yantuji_has_col
+  FROM information_schema.COLUMNS
+ WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'exam_record' AND COLUMN_NAME = 'paper_name';
+SET @yantuji_ddl = IF(@yantuji_has_col = 0,
+  'ALTER TABLE exam_record ADD COLUMN paper_name VARCHAR(128) NOT NULL DEFAULT '''' AFTER subject',
+  'SELECT 1');
+PREPARE yantuji_stmt FROM @yantuji_ddl; EXECUTE yantuji_stmt; DEALLOCATE PREPARE yantuji_stmt;
+
+-- 主题与新手引导：已有库的 sys_user 幂等补列。
+SELECT COUNT(*) INTO @yantuji_has_col
+  FROM information_schema.COLUMNS
+ WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'sys_user' AND COLUMN_NAME = 'theme_mode';
+SET @yantuji_ddl = IF(@yantuji_has_col = 0,
+  'ALTER TABLE sys_user ADD COLUMN theme_mode VARCHAR(16) NOT NULL DEFAULT ''light'' AFTER long_break_cycle',
+  'SELECT 1');
+PREPARE yantuji_stmt FROM @yantuji_ddl; EXECUTE yantuji_stmt; DEALLOCATE PREPARE yantuji_stmt;
+
+SELECT COUNT(*) INTO @yantuji_has_col
+  FROM information_schema.COLUMNS
+ WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'sys_user' AND COLUMN_NAME = 'theme_color';
+SET @yantuji_ddl = IF(@yantuji_has_col = 0,
+  'ALTER TABLE sys_user ADD COLUMN theme_color VARCHAR(16) NOT NULL DEFAULT ''#4F46E5'' AFTER theme_mode',
+  'SELECT 1');
+PREPARE yantuji_stmt FROM @yantuji_ddl; EXECUTE yantuji_stmt; DEALLOCATE PREPARE yantuji_stmt;
+
+SELECT COUNT(*) INTO @yantuji_has_col
+  FROM information_schema.COLUMNS
+ WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'sys_user' AND COLUMN_NAME = 'onboarding_done';
+SET @yantuji_ddl = IF(@yantuji_has_col = 0,
+  'ALTER TABLE sys_user ADD COLUMN onboarding_done TINYINT(1) NOT NULL DEFAULT 0 AFTER theme_color',
   'SELECT 1');
 PREPARE yantuji_stmt FROM @yantuji_ddl; EXECUTE yantuji_stmt; DEALLOCATE PREPARE yantuji_stmt;

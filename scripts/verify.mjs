@@ -247,7 +247,7 @@ check('profile round-trip returns every writable setting', () => {
   const vo = dto.match(/record UserVO\(([\s\S]*?)\)\s*\{/)?.[1] || ''
   assert(vo, 'UserVO record not found')
   const fields = ['pomodoroMinutes', 'shortBreakMinutes',
-    'longBreakMinutes', 'longBreakCycle']
+    'longBreakMinutes', 'longBreakCycle', 'themeMode', 'themeColor', 'onboardingDone']
   for (const f of fields) {
     const getter = `get${f[0].toUpperCase() + f.slice(1)}()`
     assert(vo.includes(f), `UserVO missing ${f} (settings page would show defaults)`)
@@ -256,7 +256,7 @@ check('profile round-trip returns every writable setting', () => {
   const row = p0.split('\n').find((l) => l.startsWith('| `UserVO`')) || ''
   const stale = fields.filter((f) => !row.includes(f))
   assert(stale.length === 0, 'P0 doc UserVO row stale: ' + stale.join(', '))
-  return `${fields.length} pomodoro settings round-trip`
+  return `${fields.length} profile settings round-trip`
 })
 
 check('Quartz jobs wired and chained in the right order', () => {
@@ -304,6 +304,45 @@ check('P1 routes and single API entry are wired', () => {
   return `${paths.length} routes / ${methods.length} api entries`
 })
 
+check('history module exposes filtered diagnosis history and detail', () => {
+  const base = 'yantuji-backend/src/main/java/com/yantuji/module/history'
+  for (const [layer, file] of [
+    ['controller', 'HistoryController.java'], ['dto', 'HistoryDtos.java'],
+    ['entity', 'HistoryEntity.java'], ['mapper', 'HistoryMapper.java'],
+    ['service', 'HistoryService.java']
+  ]) {
+    assert(exists(`${base}/${layer}/${file}`), `missing history layer file: ${layer}/${file}`)
+  }
+  assert(exists(`${base}/AGENTS.md`), 'history module AGENTS.md missing')
+  const controller = read(`${base}/controller/HistoryController.java`)
+  const service = read(`${base}/service/HistoryService.java`)
+  const dto = read(`${base}/dto/HistoryDtos.java`)
+  assert(controller.includes('@RequestMapping("/api/history")'), 'history controller prefix missing')
+  assert(controller.includes('@GetMapping("/{id}")'), 'history detail endpoint missing')
+  assert(service.includes('.eq(HistoryEntity::getUserId, userId)'), 'history is not user-scoped')
+  assert(service.includes('mapper.selectCount') && service.includes('.last("LIMIT "'),
+    'history list does not count and page in the service layer')
+  for (const field of ['Long id', 'String ruleCode', 'LocalDate studyDate', 'String scopeKey',
+    'String severity', 'String message', 'String evidenceJson', 'LocalDateTime generatedAt']) {
+    assert(dto.includes(field), `HistoryVO missing ${field}`)
+  }
+  const api = read('yantuji-frontend/src/api/index.js')
+  const router = read('yantuji-frontend/src/router/index.js')
+  const layout = read('yantuji-frontend/src/layout/MainLayout.vue')
+  const page = read('yantuji-frontend/src/views/History.vue')
+  assert(api.includes('const historyApi =') && api.includes("http.get('/history'")
+    && api.includes('http.get(`/history/${id}`'), 'historyApi missing list/detail methods')
+  assert(/path:\s*'history'/.test(router), 'history route missing')
+  assert(layout.includes('index="/history"'), 'history menu item missing')
+  assert(page.includes('historyApi.list') && page.includes('historyApi.detail'),
+    'History.vue does not read through the single API entry')
+  const test = read('yantuji-backend/src/test/java/com/yantuji/module/history/HistoryServiceTest.java')
+  assert(test.includes('Proxy.newProxyInstance') && test.includes('detailIsScopedToCurrentUser'),
+    'history offline test missing or not hermetic')
+  assert(read('P0接口约定文档.md').includes('/api/history'), 'P0 doc does not describe history')
+  return 'five layers + filters + detail + page + offline test'
+})
+
 check('error review todos are generated automatically and idempotently', () => {
   const job = read('yantuji-backend/src/main/java/com/yantuji/dailystats/DailyStatsJob.java')
   const service = read('yantuji-backend/src/main/java/com/yantuji/module/error/service/ErrorReviewTodoService.java')
@@ -325,13 +364,23 @@ check('exam records feed diagnosis by score rate', () => {
   const dto = read('yantuji-backend/src/main/java/com/yantuji/module/exam/dto/ExamDtos.java')
   const raw = read('yantuji-backend/src/main/java/com/yantuji/dailystats/RawDataRepository.java')
   const test = read('yantuji-backend/src/test/java/com/yantuji/module/exam/ExamBookServiceTest.java')
+  const schema = read('yantuji-backend/src/main/resources/db/schema.sql')
+  const page = read('yantuji-frontend/src/views/ExamBook.vue')
+  const p0 = read('P0接口约定文档.md')
   assert(dto.includes('double rate'), 'ExamVO rate field missing')
   assert(service.includes('rate(e.getScore(), e.getFullScore())'), 'ExamVO does not expose score rate')
   assert(service.includes('clock.of(entity.getExamTime(), userId)'), 'exam aggregation ignores per-user cutover')
   assert(raw.includes('ExamRecordMapper') && raw.includes('getFullScore'),
     'diagnosis raw data no longer reads exam scores')
   assert(test.includes('rate(105, 150)'), 'exam rate test missing')
-  return 'rate + daily stats + diagnosis raw data'
+  assert(schema.includes('paper_name VARCHAR(128)'), 'exam_record.paper_name missing in schema.sql')
+  assert(dto.includes('String paperName'), 'ExamVO paperName field missing')
+  assert(service.includes('entity.setPaperName') && service.includes('normalizePaperName(e.getPaperName())'),
+    'paperName is not persisted and returned')
+  assert(page.includes('v-model="form.paperName"') && page.includes('row.paperName'),
+    'ExamBook.vue does not input or show paperName')
+  assert(p0.includes('`paperName`'), 'P0 doc does not describe paperName')
+  return 'rate + daily stats + paper name round-trip'
 })
 
 check('dashboard and diagnose page expose the required data', () => {
@@ -349,6 +398,192 @@ check('dashboard and diagnose page expose the required data', () => {
   assert(analyticsPage.includes('type: \'heatmap\'') && analyticsPage.includes('type: \'pie\''),
     'analytics page is missing heatmap or subject share chart')
   return 'shares + trends + heatmap + streak + review tasks'
+})
+
+check('analytics page shows latest exam rate from daily stats', () => {
+  const page = read('yantuji-frontend/src/views/Analytics.vue')
+  const test = read('yantuji-backend/src/test/java/com/yantuji/dailystats/DailyStatsServiceTest.java')
+  const p0 = read('P0接口约定文档.md')
+  assert(page.includes('最近模考得分率'), 'recent exam rate card missing')
+  assert(page.includes('statsApi.daily()'), 'card is not wired to /api/stats/daily')
+  assert(page.includes('examRate'), 'card does not read examRate from daily stats')
+  assert(page.includes('100') && page.includes('toFixed(1)'),
+    'card does not format the 0-1 rate as a percentage')
+  assert(test.includes('latestDailyExamRateIsReadyForDashboardCard'),
+    'offline daily exam-rate test missing')
+  assert(p0.includes('最近模考得分率'), 'P0 doc does not describe the card')
+  return 'daily examRate -> percentage card + offline test'
+})
+
+check('dashboard workspace keeps short cards together', () => {
+  const page = read('yantuji-frontend/src/views/Dashboard.vue')
+  const task = page.indexOf('<h3>今日任务</h3>')
+  const quick = page.indexOf('<h3>快捷开始番茄</h3>')
+  const trend = page.indexOf('<h3>最近 7 日专注趋势</h3>')
+  const diary = page.indexOf('<h3>今日心得</h3>')
+  assert([task, quick, trend, diary].every((i) => i >= 0), 'workspace section missing')
+  assert(task < quick && quick < trend && trend < diary,
+    'workspace order should be task -> quick pomodoro -> trend -> diary')
+  assert(page.includes('style="height: 160px"'), 'trend chart was not compacted')
+  assert(page.includes('const CHART_HOUR_STEP = 1')
+      && page.includes('const CHART_MAX_HOURS = 12')
+      && page.includes("name: '小时'")
+      && page.includes('max: CHART_MAX_HOURS')
+      && page.includes('interval: CHART_HOUR_STEP')
+      && page.includes('value % 2') && page.includes('showMaxLabel: true'),
+    'trend chart is not fixed to 0-12 hours with 1h ticks')
+  return 'task + quick, then trend + diary'
+})
+
+check('workspace has guided visual states', () => {
+  const styles = read('yantuji-frontend/src/styles.css')
+  const dash = read('yantuji-frontend/src/views/Dashboard.vue')
+  const todos = read('yantuji-frontend/src/views/Todos.vue')
+  const diary = read('yantuji-frontend/src/views/Diary.vue')
+  const exam = read('yantuji-frontend/src/views/ExamBook.vue')
+  const errors = read('yantuji-frontend/src/views/ErrorBook.vue')
+  assert(styles.includes('--el-color-primary') && styles.includes('.empty-state')
+      && styles.includes('--shadow-hover'), 'design tokens or empty state styles missing')
+  assert(dash.includes('hero-card') && dash.includes('heroTitle')
+      && dash.includes('stat-progress'), 'workspace hero / status cards missing')
+  assert(dash.includes('markLine') && dash.includes('目标 2h')
+      && dash.includes('toFixed(1)'), 'trend target line or hour tooltip missing')
+  for (const [name, page] of [['todos', todos], ['diary', diary],
+    ['exams', exam], ['errors', errors]]) {
+    assert(page.includes('empty-state'), `${name} empty state is not guided`)
+  }
+  return 'hero + status cards + target line + guided empty states'
+})
+
+check('sidebar groups navigation and supports collapse', () => {
+  const layout = read('yantuji-frontend/src/layout/MainLayout.vue')
+  assert(layout.includes(':collapse="collapsed"'), 'sidebar collapse is not wired')
+  assert(layout.includes('toggleCollapse') && layout.includes('yantuji_sidebar_collapsed'),
+    'collapse state is not toggleable or persisted')
+  assert(layout.includes('el-menu-item-group') && layout.includes('日常推进')
+      && layout.includes('复盘提升') && layout.includes('系统'),
+    'navigation groups are missing')
+  assert(layout.includes('el-avatar') && layout.includes('userInitial'),
+    'header user identity is not shown')
+  return 'grouped menu + persisted collapse + user avatar'
+})
+
+check('analytics page surfaces derived insights', () => {
+  const page = read('yantuji-frontend/src/views/Analytics.vue')
+  for (const label of ['最强科目', '目标达标天数', '得分率变化', '学习活跃率']) {
+    assert(page.includes(label), `insight card missing: ${label}`)
+  }
+  assert(page.includes('insight-grid') && page.includes('goalDays')
+      && page.includes('activeDays'), 'insight computations are not wired')
+  assert(!page.includes('<div class="label">学习科目</div>'),
+    'subject count card should stay removed from the top grid')
+  return 'four derived insight cards'
+})
+
+check('pomodoro start supports per-session presets', () => {
+  const dto = read('yantuji-backend/src/main/java/com/yantuji/module/pomodoro/dto/PomodoroDtos.java')
+  const service = read('yantuji-backend/src/main/java/com/yantuji/module/pomodoro/service/PomodoroService.java')
+  const test = read('yantuji-backend/src/test/java/com/yantuji/module/pomodoro/PomodoroStartPresetTest.java')
+  const page = read('yantuji-frontend/src/views/Pomodoro.vue')
+  const p0 = read('P0接口约定文档.md')
+  assert(dto.includes('Integer plannedMinutes'), 'StartRequest has no plannedMinutes field')
+  assert(service.includes('request.plannedMinutes()')
+      && service.includes('entity.setPlannedSeconds(minutes * 60L)'),
+    'start does not use the per-session planned minutes')
+  assert(test.includes('Proxy.newProxyInstance')
+      && test.includes('presetMinutesOverrideUserConfigForOneSessionOnly'),
+    'offline preset test missing or not hermetic')
+  assert(page.includes('plannedMinutes: activePreset') && page.includes('深度专注')
+      && page.includes('今日节奏'), 'preset buttons or rhythm timeline missing')
+  assert(p0.includes('仅本次会话生效'), 'P0 doc does not explain preset scope')
+  return 'per-session preset minutes + rhythm timeline + offline test'
+})
+
+check('theme, onboarding and achievements are wired end to end', () => {
+  const files = [
+    'yantuji-frontend/src/theme.js',
+    'yantuji-frontend/src/components/OnboardingGuide.vue',
+    'yantuji-frontend/src/views/Achievements.vue',
+    'yantuji-backend/src/main/java/com/yantuji/module/stats/service/AchievementService.java',
+    'yantuji-backend/src/test/java/com/yantuji/module/user/UserProfileThemeTest.java',
+    'yantuji-backend/src/test/java/com/yantuji/module/stats/AchievementServiceTest.java'
+  ]
+  const missing = files.filter((p) => !exists(p))
+  assert(missing.length === 0, 'missing: ' + missing.join(', '))
+
+  const main = read('yantuji-frontend/src/main.js')
+  assert(main.includes('element-plus/theme-chalk/dark/css-vars.css') && main.includes('initTheme()'),
+    'dark mode CSS or theme bootstrap is missing')
+  const theme = read('yantuji-frontend/src/theme.js')
+  assert(theme.includes("classList.toggle('dark'") && theme.includes('--el-color-primary')
+      && theme.includes('applyTheme'), 'accent color is not applied to CSS variables')
+  const styles = read('yantuji-frontend/src/styles.css')
+  assert(styles.includes('html.dark') && styles.includes('--surface'),
+    'dark surface tokens are missing')
+  const settings = read('yantuji-frontend/src/views/Settings.vue')
+  for (const token of ['themeMode', 'themeColor', 'el-color-picker',
+    'onboardingDone', 'reopenGuide']) {
+    assert(settings.includes(token), `Settings.vue missing ${token}`)
+  }
+  const layout = read('yantuji-frontend/src/layout/MainLayout.vue')
+  for (const token of ['toggleTheme', 'OnboardingGuide', 'onboardingDone']) {
+    assert(layout.includes(token), `MainLayout.vue missing ${token}`)
+  }
+  const guide = read('yantuji-frontend/src/components/OnboardingGuide.vue')
+  for (const token of ['authApi.updateProfile', 'todoApi.create',
+    '考试日期', '初试科目', '第一个任务']) {
+    assert(guide.includes(token), `OnboardingGuide.vue missing ${token}`)
+  }
+  const schema = read('yantuji-backend/src/main/resources/db/schema.sql')
+  for (const col of ['theme_mode', 'theme_color', 'onboarding_done']) {
+    assert(schema.includes(col), `schema.sql missing ${col}`)
+  }
+  const test = read('yantuji-backend/src/test/java/com/yantuji/module/user/UserProfileThemeTest.java')
+  assert(test.includes('themeFieldsRoundTripThroughProfile') && test.includes('Proxy.newProxyInstance'),
+    'offline theme round-trip test missing or not hermetic')
+  return 'dark mode + accent color + 3-step guide'
+})
+
+check('achievements use existing data and reach the UI', () => {
+  const service = read('yantuji-backend/src/main/java/com/yantuji/module/stats/service/AchievementService.java')
+  for (const token of ['clock.today(userId)', 'clock.of(', 'ExamBookService.rate',
+    'DashboardService.build']) {
+    assert(service.includes(token), `AchievementService missing ${token}`)
+  }
+  const dto = read('yantuji-backend/src/main/java/com/yantuji/module/stats/dto/StatsDtos.java')
+  for (const token of ['AchievementVO', 'unlocked', 'current', 'target', 'icon']) {
+    assert(dto.includes(token), `StatsDtos missing ${token}`)
+  }
+  const controller = read('yantuji-backend/src/main/java/com/yantuji/module/stats/controller/StatsController.java')
+  assert(controller.includes('"/achievements"')
+      && controller.includes('achievementService.list(UserContext.require())'),
+    'achievements endpoint is not wired to the current user')
+  const api = read('yantuji-frontend/src/api/index.js')
+  assert(/achievements\s*:/.test(api), 'achievements API entry missing')
+  const router = read('yantuji-frontend/src/router/index.js')
+  const layout = read('yantuji-frontend/src/layout/MainLayout.vue')
+  assert(/path:\s*'achievements'/.test(router), 'achievements route missing')
+  assert(layout.includes('index="/achievements"'), 'achievements menu item missing')
+  const page = read('yantuji-frontend/src/views/Achievements.vue')
+  assert(page.includes('statsApi.achievements()') && page.includes('unlockedCount')
+      && page.includes('el-progress'), 'achievements page is not wired')
+  const test = read('yantuji-backend/src/test/java/com/yantuji/module/stats/AchievementServiceTest.java')
+  assert(test.includes('achievementsUnlockFromExistingData') && test.includes('Proxy.newProxyInstance'),
+    'offline achievement test missing or not hermetic')
+  assert(read('P0接口约定文档.md').includes('/api/stats/achievements'),
+    'P0 doc does not describe achievements')
+  return 'existing data -> badges -> /achievements page + offline test'
+})
+
+check('docs describe the third-tier experience', () => {
+  const names = ['README.md', 'AGENTS.md', 'docs/ARCHITECTURE.md']
+  for (const n of names) {
+    const t = read(n)
+    for (const keyword of ['主题', '引导', '成就']) {
+      assert(t.includes(keyword), `${n} does not mention ${keyword}`)
+    }
+  }
+  return `${names.length} docs`
 })
 
 check('docs describe the P1 modules', () => {

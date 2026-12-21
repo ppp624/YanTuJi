@@ -42,7 +42,7 @@ public class UserController {
     }
 
     @PutMapping("/user/profile")
-    public R<UserDtos.UserVO> updateProfile(@RequestBody UserDtos.ProfileRequest request) {
+    public R<UserDtos.UserVO> updateProfile(@Valid @RequestBody UserDtos.ProfileRequest request) {
         return R.ok(userService.updateProfile(UserContext.require(), request));
     }
 

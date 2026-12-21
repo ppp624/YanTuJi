@@ -61,7 +61,16 @@ QuartzConfig / DailyDiagnoseJob  每日 4 点触发；也可 POST /api/diagnose/
 - **错题本**（`module/error/`）：`error_record` 补充题干、错误原因、难度、下次复习日期；`ErrorReviewTodoService` 负责到期生成 Todo，幂等键 `ERROR|错题ID|复习日`。04:30 `DailyStatsJob` 统一生成，错题页面查询也会补齐，不改 Quartz 触发器数量。
 - **模考记录**（`module/exam/`）：`ExamBookService` 写入 `exam_record` 后立即重算业务日日结；`RawDataRepository` 按用户读取分数与满分，`MetricSnapshot.ExamPoint.rate()` 统一算得分率，供 `EXAM_RATE_DROP` 规则使用。
 - **学情诊断页**：`/api/diagnose/run` 默认取当前登录用户；`/api/diagnose/results` 读已落库结果，避免幂等重跑时页面空白。一键复盘由 `TodoService.createFromDiagnose` 生成，幂等键由服务端按诊断三元组计算。
-- **学情大盘**（`module/stats/service/DashboardService.java`）：`build(today, points, days)` 是纯函数，页面数据全部来自 `/api/stats/dashboard`；日期由 `BusinessClock.today(userId)` / `cutoverHour(userId)` 折算，`/settings` 改日切后大盘同步；连续打卡按业务日计算，热力图按当日有效番茄时长分级。
+- **诊断历史**（`module/history/`）：只读五层模块，复用 `diagnose_result`，不新增表。列表按当前用户隔离，支持 `studyDate` 区间、`severity`、`ruleCode` 筛选与服务端分页；详情按 `userId + id` 校验归属。不引入新的“今天”计算，展示生成时间时直接使用已落库的 `generatedAt`。
+- **学情大盘**（`module/stats/service/DashboardService.java`）：`build(today, points, days)` 是纯函数，图表数据来自 `/api/stats/dashboard`；日期由 `BusinessClock.today(userId)` / `cutoverHour(userId)` 折算，`/settings` 改日切后大盘同步；连续打卡按业务日计算，热力图按当日有效番茄时长分级。「最近模考得分率」卡片另走 `/api/stats/daily`，取 `studyDate` 最新且 `examRate` 非空的日结；`examRate` 已是 `score / fullScore`（0–1），页面只做百分比格式化，不另造口径。
+
+- **番茄专注页**（`src/views/Pomodoro.vue`）：25/50/90 分钟预设通过 `/api/pomodoro/start` 的 `plannedMinutes` 传入，`PomodoroService` 校验 1–180 后写入本次 `plannedSeconds`；缺省取 `sys_user.pomodoro_minutes`，不修改账号配置。今日节奏时间线按 `BusinessClock.today(userId)` 的口径过滤会话。
+
+### 4.2 第三档体验：主题、引导与成就
+
+- **主题**：服务端 `sys_user.theme_mode` / `theme_color` 是唯一真相，和 `onboarding_done` 一起走 `ProfileRequest` / `UserVO` 对称读写。前端 `src/theme.js` 把模式映射为 `html.dark`，由强调色派生 `--brand` 与 Element Plus `--el-color-primary*` 色阶；本地缓存只用于首屏防闪白，登录后由 `store.loadProfile()` 覆盖。主入口引入 `element-plus/theme-chalk/dark/css-vars.css`，页面背景统一用 `var(--surface)`，不要在页面里另写死 `#fff`。
+- **引导**：`src/components/OnboardingGuide.vue` 仅在 `onboardingDone === false` 时由 `MainLayout` 弹起；三步分别 `PUT /api/user/profile`（`examDate`、`subjects`）与 `POST /api/todos`（业务今日由 `TodoService` 用 `clock.today(userId)` 兜底），最后置 `onboardingDone=true`。`/settings` 可重置该标志重新打开，所有写入仍只走 `src/api/index.js`。
+- **成就**：`module/stats/service/AchievementService.java` 复用已有的番茄、模考、错题、任务 Mapper 现算徽章，不新增成就表；`evaluate(...)` 是纯函数，离线测试可直接断言阈值与封顶。连续打卡按用户 `cutoverHour`，模考进步统一用 `score / fullScore`，错题清理读 `deleted=1`，与诊断口径保持一致；接口为 `GET /api/stats/achievements`，页面为 `/achievements`。
 
 **Quartz 注入例外**：`DailyStatsJob` / `DailyDiagnoseJob` 由 Quartz 自己实例化，不走 Spring 构造器注入，只能用 `@Autowired` 字段注入；其余 Spring Bean 一律构造器注入。新增依赖时不要破坏这个例外。
 

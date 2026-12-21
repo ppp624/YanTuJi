@@ -13,6 +13,7 @@ public class ExamBookEntity {
     private Long id;
     private String userId;
     private String subject;
+    private String paperName;
     private Integer score;
     private Integer fullScore;
     private LocalDateTime examTime;
@@ -24,6 +25,8 @@ public class ExamBookEntity {
     public void setUserId(String userId) { this.userId = userId; }
     public String getSubject() { return subject; }
     public void setSubject(String subject) { this.subject = subject; }
+    public String getPaperName() { return paperName; }
+    public void setPaperName(String paperName) { this.paperName = paperName; }
     public Integer getScore() { return score; }
     public void setScore(Integer score) { this.score = score; }
     public Integer getFullScore() { return fullScore; }

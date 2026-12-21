@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { authApi } from '../api'
+import { applyTheme } from '../theme'
 
 export const useUserStore = defineStore('user', {
   state: () => ({
@@ -40,6 +41,7 @@ export const useUserStore = defineStore('user', {
       this.user = await authApi.profile()
       localStorage.setItem('yantuji_user', JSON.stringify(this.user))
       this.subjects = this.user.subjects || []
+      applyTheme(this.user)
     }
   }
 })

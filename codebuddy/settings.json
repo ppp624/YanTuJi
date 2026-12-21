@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "context": {
+    "alwaysLoad": [
+      "AGENTS.md",
+      "codebuddy/rules/global.md"
+    ],
+    "loadByPath": {
+      "yantuji-backend/": [
+        "yantuji-backend/AGENTS.md",
+        "codebuddy/rules/backend.md",
+        "codebuddy/rules/testing.md"
+      ],
+      "yantuji-frontend/": [
+        "yantuji-frontend/AGENTS.md",
+        "codebuddy/rules/frontend.md"
+      ],
+      "scripts/": [
+        "scripts/AGENTS.md",
+        "codebuddy/rules/testing.md"
+      ],
+      "security/": [
+        "codebuddy/rules/security.md"
+      ],
+      "review/": [
+        "review/README.md"
+      ],
+      "docs/": [
+        "docs/AGENTS.md"
+      ]
+    },
+    "loadByKeyword": {
+      "新增模块|新增业务域|add module": [
+        ".codebuddy/skills/add-module/SKILL.md"
+      ],
+      "代码评审|review|评审规范": [
+        "review/README.md",
+        "review/checklist.md"
+      ]
+    }
+  },
+  "skills": [
+    ".codebuddy/skills/add-module/SKILL.md"
+  ],
+  "permissions": {
+    "allowedCommands": [
+      "check.bat",
+      "node scripts/verify.mjs",
+      "node security/scan.mjs",
+      "node .codebuddy/skills/add-module/scripts/check-module.mjs",
+      "cd yantuji-backend && mvnw.cmd -o -B test",
+      "cd yantuji-backend && mvnw.cmd -DskipTests package",
+      "cd yantuji-frontend && npm run build"
+    ],
+    "deniedCommands": [
+      "git push --force",
+      "git reset --hard",
+      "git clean -fd"
+    ]
+  },
+  "hooks": {
+    "preCommit": [
+      "check.bat"
+    ],
+    "prePush": [
+      "node security/scan.mjs"
+    ]
+  }
+}

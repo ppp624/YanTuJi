@@ -1,6 +1,7 @@
 package com.yantuji.module.user.dto;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 import java.time.LocalDate;
@@ -39,7 +40,10 @@ public final class UserDtos {
             Integer pomodoroMinutes,
             Integer shortBreakMinutes,
             Integer longBreakMinutes,
-            Integer longBreakCycle) {
+            Integer longBreakCycle,
+            @Pattern(regexp = "light|dark", message = "主题模式只能是 light 或 dark") String themeMode,
+            @Pattern(regexp = "^#[0-9A-Fa-f]{6}$", message = "主题色必须为 #RRGGBB") String themeColor,
+            Boolean onboardingDone) {
     }
 
     /** 返回字段必须与 ProfileRequest 可写字段对称，否则设置页读回旧值。 */
@@ -57,7 +61,10 @@ public final class UserDtos {
             Integer pomodoroMinutes,
             Integer shortBreakMinutes,
             Integer longBreakMinutes,
-            Integer longBreakCycle) {
+            Integer longBreakCycle,
+            String themeMode,
+            String themeColor,
+            Boolean onboardingDone) {
     }
 
     public record SubjectRequest(@NotBlank String name) {

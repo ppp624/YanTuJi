@@ -35,7 +35,15 @@
     </div>
 
     <div class="card">
-      <el-table :data="tasks" size="small" @selection-change="rows => selected = rows" empty-text="暂无任务">
+      <el-table :data="tasks" size="small" @selection-change="rows => selected = rows">
+        <template #empty>
+          <div class="empty-state">
+            <div class="empty-icon"><el-icon><List /></el-icon></div>
+            <div class="empty-title">还没有任务</div>
+            <div class="empty-desc">按科目拆成小任务，今天就能开始推进。</div>
+            <el-button type="primary" plain @click="openCreate">新建任务</el-button>
+          </div>
+        </template>
         <el-table-column type="selection" width="44" />
         <el-table-column prop="title" label="任务" min-width="200" show-overflow-tooltip />
         <el-table-column prop="subject" label="科目" width="90" />

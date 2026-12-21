@@ -26,9 +26,20 @@
     </div>
 
     <div class="card">
-      <el-table :data="rows" size="small" empty-text="还没有模考记录">
+      <el-table :data="rows" size="small">
+        <template #empty>
+          <div class="empty-state">
+            <div class="empty-icon"><el-icon><Aim /></el-icon></div>
+            <div class="empty-title">还没有模考记录</div>
+            <div class="empty-desc">记录一次模考，得分率会自动进入诊断数据链路。</div>
+            <el-button type="primary" plain @click="openCreate">记录模考</el-button>
+          </div>
+        </template>
         <el-table-column prop="examDate" label="考试日期" width="120" />
         <el-table-column prop="subject" label="科目" width="100" />
+        <el-table-column label="试卷名称" min-width="180" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.paperName || '—' }}</template>
+        </el-table-column>
         <el-table-column prop="score" label="分数" width="90" />
         <el-table-column prop="fullScore" label="满分" width="90" />
         <el-table-column label="得分率" width="160">
@@ -52,6 +63,10 @@
           <el-select v-model="form.subject" filterable allow-create placeholder="选择或输入科目" style="width: 100%">
             <el-option v-for="s in store.subjects" :key="s" :label="s" :value="s" />
           </el-select>
+        </el-form-item>
+        <el-form-item label="试卷名称">
+          <el-input v-model="form.paperName" maxlength="128" show-word-limit
+                    placeholder="可手动输入，如：2026 数学模拟卷（一）" />
         </el-form-item>
         <el-form-item label="得分">
           <el-input-number v-model="form.score" :min="0" :max="999" style="width: 180px" />
@@ -86,7 +101,7 @@ const rows = ref([])
 const dialog = ref(false)
 const editing = ref(null)
 const filters = reactive({ from: '', to: '', subject: '' })
-const form = reactive({ subject: '', score: 0, fullScore: 100, examDate: '', examTime: '' })
+const form = reactive({ subject: '', paperName: '', score: 0, fullScore: 100, examDate: '', examTime: '' })
 
 function rateColor(rate) {
   if ((rate || 0) >= 0.8) return '#16a34a'
@@ -103,7 +118,7 @@ async function load() {
 function openCreate() {
   editing.value = null
   Object.assign(form, {
-    subject: store.subjects[0] || '', score: 0, fullScore: 100,
+    subject: store.subjects[0] || '', paperName: '', score: 0, fullScore: 100,
     examDate: '', examTime: ''
   })
   dialog.value = true
@@ -113,6 +128,7 @@ function openEdit(row) {
   editing.value = row.id
   Object.assign(form, {
     subject: row.subject,
+    paperName: row.paperName || '',
     score: row.score,
     fullScore: row.fullScore,
     examDate: row.examDate,
@@ -128,6 +144,7 @@ async function submit() {
   }
   const payload = {
     subject: form.subject,
+    paperName: form.paperName || '',
     score: Number(form.score),
     fullScore: Number(form.fullScore),
     examDate: form.examDate,

@@ -90,7 +90,7 @@ async function submit() {
 .login-card {
   width: 420px;
   max-width: 100%;
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 18px;
   padding: 32px;

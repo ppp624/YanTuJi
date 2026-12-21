@@ -36,6 +36,7 @@ public class ExamBookService {
         ExamBookEntity entity = new ExamBookEntity();
         entity.setUserId(userId);
         entity.setSubject(require(request.subject(), "科目"));
+        entity.setPaperName(normalizePaperName(request.paperName()));
         entity.setScore(request.score());
         entity.setFullScore(request.fullScore());
         entity.setExamTime(examTime(request.examDate(), request.examTime()));
@@ -51,6 +52,7 @@ public class ExamBookService {
         LocalDate oldDate = clock.of(entity.getExamTime(), userId);
         String oldSubject = entity.getSubject();
         if (request.subject() != null) entity.setSubject(require(request.subject(), "科目"));
+        if (request.paperName() != null) entity.setPaperName(normalizePaperName(request.paperName()));
         if (request.score() != null || request.fullScore() != null) {
             int score = request.score() == null ? entity.getScore() : request.score();
             int fullScore = request.fullScore() == null ? entity.getFullScore() : request.fullScore();
@@ -141,9 +143,13 @@ public class ExamBookService {
         return value.trim();
     }
 
+    private static String normalizePaperName(String value) {
+        return value == null ? "" : value.trim();
+    }
+
     private ExamDtos.ExamVO toVO(ExamBookEntity e, String userId) {
-        return new ExamDtos.ExamVO(e.getId(), e.getSubject(), e.getScore(), e.getFullScore(),
-                rate(e.getScore(), e.getFullScore()), clock.of(e.getExamTime(), userId),
-                e.getExamTime(), e.getSeq() == null ? 0 : e.getSeq());
+        return new ExamDtos.ExamVO(e.getId(), e.getSubject(), normalizePaperName(e.getPaperName()),
+                e.getScore(), e.getFullScore(), rate(e.getScore(), e.getFullScore()),
+                clock.of(e.getExamTime(), userId), e.getExamTime(), e.getSeq() == null ? 0 : e.getSeq());
     }
 }

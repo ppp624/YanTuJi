@@ -83,6 +83,17 @@ public class PomodoroService {
             TodoTaskEntity task = todoService.owned(userId, request.taskId());
             stageId = task.getStageId();
         }
+        Integer minutes = request.plannedMinutes() != null
+                ? request.plannedMinutes()
+                : user.getPomodoroMinutes();
+        if (minutes == null) {
+            minutes = 25;
+        }
+        requirePositive(minutes, "计划时长");
+        if (minutes > 180) {
+            throw new BizException("计划时长不能超过 180 分钟");
+        }
+
         LocalDateTime now = LocalDateTime.now();
         PomodoroSessionEntity entity = new PomodoroSessionEntity();
         entity.setUserId(userId);
@@ -90,7 +101,7 @@ public class PomodoroService {
         entity.setTaskId(request.taskId());
         entity.setStageId(stageId);
         entity.setStartTime(now);
-        entity.setPlannedSeconds(user.getPomodoroMinutes() * 60L);
+        entity.setPlannedSeconds(minutes * 60L);
         entity.setActualSeconds(0L);
         entity.setPauseSeconds(0L);
         entity.setStatus("RUNNING");

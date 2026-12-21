@@ -50,7 +50,12 @@
         <div class="diary-content">{{ d.content }}</div>
         <div class="muted mt16">记录于 {{ formatTime(d.createdAt) }}</div>
       </div>
-      <div v-if="!diaries.length" class="card center muted">暂无日记记录。</div>
+      <div v-if="!diaries.length" class="empty-state">
+        <div class="empty-icon"><el-icon><Notebook /></el-icon></div>
+        <div class="empty-title">还没有日记</div>
+        <div class="empty-desc">写下今天最有收获的一件事，哪怕只有三句话。</div>
+        <el-button type="primary" plain @click="openCreate">写第一篇日记</el-button>
+      </div>
     </div>
 
     <el-dialog v-model="dialog" :title="editing ? '编辑日记' : '写日记'" width="600px">

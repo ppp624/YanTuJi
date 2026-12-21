@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>技能触发实例 · 研途记</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; background:#f3f5f9; color:#1f2937; font-family:-apple-system,"Microsoft YaHei",Segoe UI,sans-serif; }
+  .wrap { width:1100px; margin:0 auto; padding:36px 40px 48px; }
+  .hero { background:linear-gradient(120deg,#1e3a8a,#4f46e5); color:#fff; padding:28px 36px; border-radius:14px; }
+  .hero h1 { margin:0 0 8px; font-size:30px; }
+  .hero p { margin:0; opacity:.9; font-size:14px; }
+  .card { background:#fff; border-radius:12px; padding:24px 28px; margin-top:20px; box-shadow:0 2px 10px rgba(15,23,42,.06); }
+  h2 { font-size:20px; margin:0 0 14px; border-left:4px solid #4f46e5; padding-left:10px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th,td { border:1px solid #e5e7eb; padding:10px 12px; text-align:left; }
+  th { background:#eef2ff; }
+  pre { background:#0f172a; color:#e2e8f0; padding:16px 18px; border-radius:8px; font-size:13px; line-height:1.6; overflow:auto; }
+  .tag { display:inline-block; background:#dbeafe; color:#1e40af; padding:2px 8px; border-radius:10px; font-size:12px; }
+  .ok { color:#15803d; font-weight:700; }
+  .tree { font-family:Consolas,monospace; font-size:13px; line-height:1.7; white-space:pre; }
+  .foot { text-align:center; color:#64748b; font-size:12px; margin-top:24px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <h1>使用与自建技能（SKILL）· 触发实例</h1>
+    <p>项目：研途记 YanTuJi　工作区：E:\YanTuStudy_00　日期：2026-12-19</p>
+  </div>
+
+  <div class="card">
+    <h2>一、第三方技能在项目开发中触发</h2>
+    <table>
+      <tr><th>技能</th><th>触发方式</th><th>项目用途</th><th>结果</th></tr>
+      <tr><td><span class="tag">docx</span></td><td>文档任务自动匹配</td><td>生成实验 Word 文档</td><td>已加载规范</td></tr>
+      <tr><td><span class="tag">skill-creator</span></td><td>技能创建任务</td><td>规范自编技能结构</td><td>已加载规范</td></tr>
+      <tr><td><span class="tag">cr</span></td><td>代码评审任务</td><td>评审 vite.config.js / ServiceCoverageTest.java</td><td>3 条建议</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>二、自编技能 add-module 触发与实跑</h2>
+    <p>触发语：「按架构新增功能模块」 → 技能加载 <code>.codebuddy/skills/add-module/SKILL.md</code>，按 6 步工作流执行。</p>
+    <pre>$ node .codebuddy/skills/add-module/scripts/check-module.mjs exam
+PASS exam: five layers, API, view, route, tests and verify guard present
+exit=0
+
+$ check.bat
+[1/3] backend tests    PASS
+[2/3] frontend build   PASS
+[3/3] repo self-check  PASS  (29/29 checks)
+ALL CHECKS PASSED</pre>
+  </div>
+
+  <div class="card">
+    <h2>三、技能文件夹结构</h2>
+    <div class="tree">.codebuddy/skills/
+├── README.md                  # 已安装技能清单
+└── add-module/                # 自编技能
+    ├── SKILL.md               # frontmatter + 工作流
+    ├── references/
+    │   ├── layer-contracts.md
+    │   └── verify-map.md
+    └── scripts/
+        └── check-module.mjs   # 零依赖自检</div>
+  </div>
+  <div class="foot">本页内容由实际命令输出渲染，截图作为作业「触发实例截图」附件。</div>
+</div>
+</body>
+</html>

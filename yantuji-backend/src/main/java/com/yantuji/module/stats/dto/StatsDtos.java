@@ -47,4 +47,15 @@ public final class StatsDtos {
             int brokenDays,
             String checkinHint) {
     }
+
+    /** 成就徽章：current 已封顶到 target，前端只做百分比与解锁态展示。 */
+    public record AchievementVO(
+            String code,
+            String name,
+            String description,
+            String icon,
+            boolean unlocked,
+            int current,
+            int target) {
+    }
 }

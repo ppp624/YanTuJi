@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -25,6 +26,8 @@ public class UserService {
 
     private static final String DEFAULT_SUBJECTS = "政治,英语,数学,专业课";
     private static final List<String> PRESET_SUBJECTS = List.of("政治", "英语", "数学", "专业课");
+    private static final String DEFAULT_THEME_COLOR = "#4F46E5";
+    private static final Set<String> THEME_MODES = Set.of("light", "dark");
 
     private final UserMapper userMapper;
     private final SubjectMapper subjectMapper;
@@ -65,6 +68,9 @@ public class UserService {
         user.setShortBreakMinutes(5);
         user.setLongBreakMinutes(15);
         user.setLongBreakCycle(4);
+        user.setThemeMode("light");
+        user.setThemeColor(DEFAULT_THEME_COLOR);
+        user.setOnboardingDone(0);
         user.setTokenVersion(0);
         user.setCreatedAt(now);
         user.setUpdatedAt(now);
@@ -162,6 +168,23 @@ public class UserService {
         }
         if (request.longBreakCycle() != null && request.longBreakCycle() > 0) {
             user.setLongBreakCycle(request.longBreakCycle());
+        }
+        if (request.themeMode() != null) {
+            String mode = request.themeMode().trim().toLowerCase(Locale.ROOT);
+            if (!THEME_MODES.contains(mode)) {
+                throw new BizException("主题模式只能是 light 或 dark");
+            }
+            user.setThemeMode(mode);
+        }
+        if (request.themeColor() != null) {
+            String color = request.themeColor().trim().toUpperCase(Locale.ROOT);
+            if (!color.matches("^#[0-9A-F]{6}$")) {
+                throw new BizException("主题色必须为 #RRGGBB");
+            }
+            user.setThemeColor(color);
+        }
+        if (request.onboardingDone() != null) {
+            user.setOnboardingDone(request.onboardingDone() ? 1 : 0);
         }
         user.setUpdatedAt(LocalDateTime.now());
         userMapper.updateById(user);
@@ -282,6 +305,8 @@ public class UserService {
                 user.getTargetSchool(), user.getMajor(), subjects, user.getExamDate(),
                 user.getDailyGoalMinutes(), user.getCutoverHour(),
                 user.getPomodoroMinutes(), user.getShortBreakMinutes(),
-                user.getLongBreakMinutes(), user.getLongBreakCycle());
+                user.getLongBreakMinutes(), user.getLongBreakCycle(),
+                user.getThemeMode(), user.getThemeColor(),
+                user.getOnboardingDone() != null && user.getOnboardingDone() == 1);
     }
 }
